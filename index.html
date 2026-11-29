@@ -73,6 +73,11 @@
           <h3 id="today-heading" data-i18n="todayHeading">今日待办</h3>
           <span class="today-progress" id="today-progress" role="status"></span>
         </header>
+        <form id="add-today-task" class="add-row">
+          <label class="visually-hidden" for="today-task-title" data-i18n="taskPrompt">要做什么？</label>
+          <input id="today-task-title" name="title" maxlength="160" data-i18n-placeholder="taskPrompt" placeholder="要做什么？" required>
+          <button type="submit" data-i18n="add">添加</button>
+        </form>
         <ul id="today-tasks" aria-labelledby="today-heading"></ul>
         <div class="empty-today" id="no-today-tasks" hidden>
           <p class="archive-empty" data-i18n="emptyToday"></p>

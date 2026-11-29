@@ -18,6 +18,7 @@
   const addGoalForm = document.querySelector('#add-goal');
   const addGoalToggle = document.querySelector('#toggle-add-goal');
   const addTaskForm = document.querySelector('#add-task');
+  const addTodayTaskForm = document.querySelector('#add-today-task');
   const languagePicker = document.querySelector('#language');
   const status = document.querySelector('#status');
   const storageNotice = document.querySelector('#storage-notice');
@@ -1193,18 +1194,24 @@
     card.querySelector('.add-step input').focus();
   });
 
-  addTaskForm.addEventListener('submit', event => {
+  function addStandaloneTask(event) {
     event.preventDefault();
-    const input = addTaskForm.elements.title;
+    const form = event.currentTarget;
+    const input = form.elements.title;
     const title = requireTitle(input);
     if (!title) return;
-    checklistTasks.push(makeTask(title));
+    const task = makeTask(title);
+    if (form === addTodayTaskForm) task.planDate = localDate(new Date());
+    checklistTasks.push(task);
     saveState();
     renderChecklist();
-    addTaskForm.reset();
+    form.reset();
     input.focus();
     status.textContent = translate('taskAdded', title);
-  });
+  }
+
+  addTaskForm.addEventListener('submit', addStandaloneTask);
+  addTodayTaskForm.addEventListener('submit', addStandaloneTask);
 
   goalsRoot.addEventListener('submit', event => {
     event.preventDefault();
