@@ -98,7 +98,7 @@
       remember('dismissed');
       showGuide = false;
       render();
-      document.querySelector('.view-nav [aria-current="page"]')?.focus({ preventScroll: true });
+      entry.focus();
     });
     entry.addEventListener('click', () => {
       remember(null);

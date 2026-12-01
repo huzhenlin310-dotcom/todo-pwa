@@ -1,5 +1,13 @@
 [
   {
+    "version": "1.2.0",
+    "notes": {
+      "zh-CN": "首页改为快速记录清单，长期目标移至独立页面。添加时可选红、紫、黄、蓝、白，默认白色，按颜色从高到低排序，同色内新任务在前。已完成任务收起显示，满 24 小时自动归档，恢复时保留颜色和添加时间。旧未完成待办默认白色，缺少完成时间的旧已完成待办直接归档。安装提示移至页底，设置页可直接检查更新。",
+      "ja": "ホームをすぐに入力できるタスクリストに変更し、長期目標を別ページに移しました。重要度は赤、紫、黄、青、白の順で、既定は白です。同じ色では新しく追加したタスクが先に表示されます。完了済みのタスクは折りたたまれ、24時間後に自動でアーカイブされます。復元時は元の色と追加日時が保持されます。以前の未完了タスクは白になり、完了日時のない完了済みタスクはアーカイブされます。インストール案内はページ下部に移動し、設定からすぐに更新を確認できます。",
+      "en": "Quick capture is now the home screen, and long-term goals have their own page. Choose red, purple, yellow, blue, or white, with white as the default. The list sorts by that color order and puts newer tasks first within each color. Completed tasks are collapsed and automatically archived after 24 hours. Restoring a task keeps its original color and time added. Existing pending tasks start white, and previously completed tasks without a completion time go straight to the archive. The install prompt moved to the footer, and update checks are easier to reach in Settings."
+    }
+  },
+  {
     "version": "1.1.3",
     "notes": {
       "zh-CN": "可以直接在「今日待办」中添加任务。新任务也会显示在四象限的「待分类」中，两处共享完成状态。",

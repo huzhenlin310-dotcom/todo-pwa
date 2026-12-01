@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#f7f6f3">
+<meta name="theme-color" content="#f5f5f7">
 <meta name="app-build" content="source">
-<title>长期目标与日常待办</title>
+<title>待办</title>
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="icon" href="./icons/icon-192.png?v=2" type="image/png" sizes="192x192">
 <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png?v=2" sizes="180x180">
@@ -18,9 +18,9 @@
     <button type="button" class="secondary" id="retry-storage" data-i18n="retryStorage" hidden></button>
   </div>
   <header class="app-header">
-    <p class="app-title" data-i18n="pageTitle">长期目标与日常待办</p>
     <nav class="view-nav" data-i18n-label="navigation">
       <a href="#home" id="home-link" data-i18n="home" aria-current="page">首页</a>
+      <a href="#goals" id="goals-link" data-i18n="goalsLink">长期目标</a>
       <a href="#archive" id="archive-link" data-i18n="archiveHeading">已归档</a>
       <a href="#settings" id="settings-link" data-i18n="settingsHeading">设置</a>
     </nav>
@@ -33,84 +33,58 @@
       </select>
     </div>
   </header>
-  <aside id="install-tip" class="install-tip" aria-labelledby="install-message" hidden>
-    <p id="install-message" data-i18n="installMessage">把待办装到设备上，像 App 一样打开。</p>
-    <div class="install-actions">
-      <button type="button" class="install-action" id="install-action" data-i18n="installHelp">安装方法</button>
-      <button type="button" class="install-dismiss" id="dismiss-install-tip" data-i18n-label="installDismiss" aria-label="关闭安装提示">×</button>
-    </div>
-    <p class="install-guide" id="install-guide" hidden></p>
-  </aside>
-  <div id="home-view">
+  <div id="home-view" class="workspace-view">
+    <h1 class="page-heading" id="checklist-heading" tabindex="-1" data-i18n="pageTitle">待办</h1>
+    <form id="add-task" class="add-row quick-add">
+      <label class="visually-hidden" for="task-title" data-i18n="taskPrompt">要做什么？</label>
+      <input id="task-title" name="title" maxlength="160" data-i18n-placeholder="taskPrompt" placeholder="要做什么？" required>
+      <button type="submit" class="primary-action" data-i18n="add">添加</button>
+      <fieldset class="priority-picker">
+        <legend data-i18n="taskImportance">重要度</legend>
+        <div class="priority-choices" id="add-task-colors"></div>
+      </fieldset>
+    </form>
+    <p class="form-feedback" id="board-add-feedback" role="status"></p>
+    <ul id="checklist-tasks" class="grouped-list" data-i18n-label="pendingTasks"></ul>
+    <p class="empty-state" id="no-tasks" data-i18n="emptyPending"></p>
+    <details class="completed-section grouped-list" id="completed-section" hidden>
+      <summary id="completed-toggle">
+        <span data-i18n="completedTasks">已完成</span>
+        <span class="completed-count" id="completed-count"></span>
+        <span class="arrow" aria-hidden="true"></span>
+      </summary>
+      <p class="completed-hint" data-i18n="autoArchiveHint">完成满 24 小时后自动归档。</p>
+      <ul id="completed-tasks" data-i18n-label="completedTasks"></ul>
+    </details>
+  </div>
+  <div id="goals-view" class="workspace-view" hidden>
     <section class="goals" aria-labelledby="goals-heading">
-      <header class="section-head">
-        <h1 id="goals-heading" tabindex="-1" data-i18n="goalsHeading">长期目标</h1>
-        <button type="button" id="toggle-add-goal" aria-controls="add-goal" aria-expanded="false">
+      <header class="section-head page-heading-row">
+        <h1 class="page-heading" id="goals-heading" tabindex="-1" data-i18n="goalsHeading">长期目标</h1>
+        <button type="button" class="secondary" id="toggle-add-goal" aria-controls="add-goal" aria-expanded="false">
           <span class="plus" aria-hidden="true">+</span><span data-i18n="addGoal">添加目标</span>
         </button>
       </header>
       <form id="add-goal" class="goal-form" hidden></form>
-      <div id="goals"></div>
-    </section>
-    <section class="checklist" aria-labelledby="checklist-heading">
-      <header class="section-head checklist-toolbar">
-        <h2 id="checklist-heading" tabindex="-1" data-i18n="checklistHeading">日常待办</h2>
-        <div class="task-view-switch" role="group" data-i18n-label="taskViews">
-          <button type="button" class="quiet-action" data-task-view="board" aria-controls="board-view" aria-pressed="true" data-i18n="boardHeading">四象限待办</button>
-          <button type="button" class="quiet-action" data-task-view="today" aria-controls="today-view" aria-pressed="false" data-i18n="todayHeading">今日待办</button>
-        </div>
-      </header>
-      <div id="board-view">
-        <form id="add-task" class="add-row">
-          <label class="visually-hidden" for="task-title" data-i18n="taskPrompt">要做什么？</label>
-          <input id="task-title" name="title" maxlength="160" data-i18n-placeholder="taskPrompt" placeholder="要做什么？" required>
-          <button type="submit" data-i18n="add">添加</button>
-        </form>
-        <div id="checklist-tasks"></div>
-      </div>
-      <div id="today-view" hidden>
-        <header class="section-head today-heading">
-          <h3 id="today-heading" data-i18n="todayHeading">今日待办</h3>
-          <span class="today-progress" id="today-progress" role="status"></span>
-        </header>
-        <form id="add-today-task" class="add-row">
-          <label class="visually-hidden" for="today-task-title" data-i18n="taskPrompt">要做什么？</label>
-          <input id="today-task-title" name="title" maxlength="160" data-i18n-placeholder="taskPrompt" placeholder="要做什么？" required>
-          <button type="submit" data-i18n="add">添加</button>
-        </form>
-        <ul id="today-tasks" aria-labelledby="today-heading"></ul>
-        <div class="empty-today" id="no-today-tasks" hidden>
-          <p class="archive-empty" data-i18n="emptyToday"></p>
-          <button type="button" class="secondary" id="pick-today-tasks" aria-controls="board-view" data-i18n="pickTodayTasks"></button>
-        </div>
-        <section id="past-view" aria-labelledby="past-heading" hidden>
-          <h3 class="past-heading" id="past-heading" data-i18n="pastHeading">往期待办</h3>
-          <p class="archive-empty" data-i18n="swipeHint"></p>
-          <ul id="past-tasks" aria-labelledby="past-heading"></ul>
-        </section>
-      </div>
+      <div id="active-goals" class="grouped-list"></div>
+      <p class="empty-state" id="no-goals" data-i18n="emptyGoals"></p>
     </section>
   </div>
   <div id="archive-view" hidden>
-    <h1 class="archive-heading" id="archive-heading" tabindex="-1" data-i18n="archiveHeading">已归档</h1>
+    <h1 class="page-heading" id="archive-heading" tabindex="-1" data-i18n="archiveHeading">已归档</h1>
     <section class="goals archive-section" aria-labelledby="archived-goals-heading">
       <h2 id="archived-goals-heading" tabindex="-1" data-i18n="goalsHeading">长期目标</h2>
-      <div id="archived-goals"></div>
-      <p class="archive-empty" id="no-archived-goals" data-i18n="emptyArchiveGoals"></p>
+      <div class="grouped-list" id="archived-goals"></div>
+      <p class="empty-state" id="no-archived-goals" data-i18n="emptyArchiveGoals"></p>
     </section>
     <section class="archive-section" aria-labelledby="archived-tasks-heading">
       <h2 id="archived-tasks-heading" tabindex="-1" data-i18n="checklistHeading">日常待办</h2>
-      <ul id="archived-tasks" aria-labelledby="archived-tasks-heading"></ul>
-      <p class="archive-empty" id="no-archived-tasks" data-i18n="emptyArchiveTasks"></p>
+      <ul class="grouped-list" id="archived-tasks" aria-labelledby="archived-tasks-heading"></ul>
+      <p class="empty-state" id="no-archived-tasks" data-i18n="emptyArchiveTasks"></p>
     </section>
   </div>
   <div id="settings-view" hidden>
-    <h1 class="archive-heading" id="settings-heading" tabindex="-1" data-i18n="settingsHeading">设置</h1>
-    <section class="settings-section" aria-labelledby="history-heading">
-      <h2 id="history-heading" data-i18n="historyHeading">版本更新历史</h2>
-      <p class="settings-detail" id="current-version"></p>
-      <ol class="release-list" id="release-history"></ol>
-    </section>
+    <h1 class="page-heading" id="settings-heading" tabindex="-1" data-i18n="settingsHeading">设置</h1>
     <section class="settings-section" aria-labelledby="update-heading">
       <h2 id="update-heading" data-i18n="updatesHeading">检查更新</h2>
       <p class="settings-detail" data-i18n="updateSchedule">应用打开时，每 24 小时自动检查一次。</p>
@@ -120,19 +94,36 @@
       </div>
       <p class="settings-detail" id="update-status" role="status"></p>
     </section>
+    <section class="settings-section" aria-labelledby="history-heading">
+      <header class="section-head">
+        <h2 id="history-heading" data-i18n="historyHeading">版本更新历史</h2>
+        <p class="settings-detail" id="current-version"></p>
+      </header>
+      <ol class="release-list grouped-list" id="release-history"></ol>
+    </section>
   </div>
-  <footer class="data-settings">
-    <details>
-      <summary><span class="arrow" aria-hidden="true"></span><span data-i18n="dataSettings">数据备份</span></summary>
-      <p data-i18n="localData">待办保存在此浏览器。换设备或清除站点数据前，请先导出备份。</p>
-      <div class="task-actions">
-        <button type="button" class="secondary" id="export-backup" data-i18n="exportBackup">导出备份</button>
-        <button type="button" class="secondary" id="import-backup" data-i18n="importBackup">导入备份</button>
-        <input type="file" id="backup-file" accept=".json,application/json" hidden>
+  <footer class="app-footer">
+    <aside id="install-tip" class="install-tip" aria-labelledby="install-message" hidden>
+      <p id="install-message" data-i18n="installMessage">把待办装到设备上，像 App 一样打开。</p>
+      <div class="install-actions">
+        <button type="button" class="install-action text-action" id="install-action" data-i18n="installHelp">安装方法</button>
+        <button type="button" class="install-dismiss" id="dismiss-install-tip" data-i18n-label="installDismiss" aria-label="关闭安装提示">×</button>
       </div>
-      <p id="backup-notice" class="backup-notice" role="status" hidden></p>
-    </details>
-    <button type="button" class="install-entry" id="show-install-tip" data-i18n="installEntry" hidden>安装应用</button>
+      <p class="install-guide" id="install-guide" hidden></p>
+    </aside>
+    <div class="data-settings">
+      <details>
+        <summary><span class="arrow" aria-hidden="true"></span><span data-i18n="dataSettings">数据备份</span></summary>
+        <p data-i18n="localData">待办保存在此浏览器。换设备或清除站点数据前，请先导出备份。</p>
+        <div class="task-actions">
+          <button type="button" class="secondary" id="export-backup" data-i18n="exportBackup">导出备份</button>
+          <button type="button" class="secondary" id="import-backup" data-i18n="importBackup">导入备份</button>
+          <input type="file" id="backup-file" accept=".json,application/json" hidden>
+        </div>
+        <p id="backup-notice" class="backup-notice" role="status" hidden></p>
+      </details>
+      <button type="button" class="text-action" id="show-install-tip" data-i18n="installEntry" hidden>安装应用</button>
+    </div>
   </footer>
   <dialog class="app-dialog" id="delete-dialog" aria-labelledby="delete-heading" aria-describedby="delete-description">
     <form method="dialog">
@@ -150,7 +141,7 @@
       <p id="import-description" data-i18n="importDescription">导入会替换当前浏览器里的目标、待办和应用设置。</p>
       <div class="task-actions">
         <button type="submit" value="cancel" class="secondary" data-i18n="cancel" autofocus></button>
-        <button type="submit" value="import" data-i18n="replaceData">替换数据</button>
+        <button type="submit" value="import" class="confirm-delete" data-i18n="replaceData">替换数据</button>
       </div>
     </form>
   </dialog>

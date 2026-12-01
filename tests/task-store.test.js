@@ -162,3 +162,61 @@ test('two first-load saves keep one initial dataset and the first edited task', 
   assert.equal(saved.goals[0].deadline, first.goals[0].deadline);
   assert.equal(saved.standaloneTasks.at(-1).title, 'Saved first');
 });
+
+test('orders five colors and uses the original addition time after a priority change', () => {
+  const { orderedChecklist, taskColor } = require('../task-store.js');
+  const old = { title: 'Legacy', importance: 'yes' };
+  const tasks = [old,
+    { title: 'Older red', taskPriority: 'red', addedAt: 10 },
+    { title: 'Newer red', taskPriority: 'red', addedAt: 50 },
+    { title: 'Purple', taskPriority: 'purple', addedAt: 20 },
+    { title: 'Yellow', taskPriority: 'yellow', addedAt: 25 },
+    { title: 'Blue', taskPriority: 'blue', addedAt: 30 },
+    { title: 'New white', addedAt: 40 },
+    { title: 'Same millisecond', addedAt: 40 }];
+  assert.equal(taskColor(old), 'white');
+  assert.deepEqual(orderedChecklist(tasks).map(task => task.title),
+    ['Newer red', 'Older red', 'Purple', 'Yellow', 'Blue', 'Same millisecond', 'New white', 'Legacy']);
+  tasks[4].taskPriority = 'red';
+  assert.deepEqual(orderedChecklist(tasks).slice(0, 3).map(task => task.title),
+    ['Newer red', 'Yellow', 'Older red']);
+});
+
+test('archives at the 24-hour boundary and starts a fresh window after re-completion', () => {
+  const { isTaskArchived, setTaskDone } = require('../task-store.js');
+  const hour = 60 * 60 * 1000;
+  const task = { done: false, taskPriority: 'purple', addedAt: 10 };
+  setTaskDone(task, true, hour);
+  assert.equal(isTaskArchived(task, 25 * hour - 1), false);
+  assert.equal(isTaskArchived(task, 25 * hour), true);
+  setTaskDone(task, false, 2 * hour);
+  assert.equal(isTaskArchived(task, 26 * hour), false);
+  setTaskDone(task, true, 3 * hour);
+  assert.equal(isTaskArchived(task, 25 * hour), false);
+  assert.equal(isTaskArchived(task, 27 * hour), true);
+});
+
+test('legacy completion is archived and recovery returns it to pending without changing its priority or addition time', async () => {
+  const { isTaskArchived, restoreTask, setTaskDone } = require('../task-store.js');
+  const { openTab } = memory();
+  const tab = openTab();
+  const before = tab.read();
+  const state = openSnapshot(before);
+  const [linked, legacyDone] = state.checklistTasks;
+  assert.equal(isTaskArchived(legacyDone, 20), true);
+  restoreTask(legacyDone);
+  assert.equal(legacyDone.done, false);
+  assert.equal(isTaskArchived(legacyDone, 20), false);
+  Object.assign(linked, { taskPriority: 'blue', addedAt: 5 });
+  setTaskDone(linked, true, 10);
+  await tab.commit(before, snapshotOf(state));
+  const after = openSnapshot(openTab().read());
+  const saved = after.checklistTasks[0];
+  assert.equal(saved, after.goals[0].steps[0]);
+  assert.equal(saved.completedAt, 10);
+  restoreTask(saved);
+  assert.equal(saved.completedAt, undefined);
+  assert.equal(saved.done, false);
+  assert.equal(saved.taskPriority, 'blue');
+  assert.equal(saved.addedAt, 5);
+});

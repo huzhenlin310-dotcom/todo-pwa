@@ -97,12 +97,12 @@ test('hides the tip after installation and offers it again when the browser repo
   assert.equal(next.action.textContent, 'installNow');
 });
 
-test('remembers dismissal and restores the prompt from the footer', () => {
+test('remembers dismissal and focuses the footer entry for reopening the prompt', () => {
   const first = browser();
   first.dismiss.click();
   assert.equal(first.tip.hidden, true);
   assert.equal(first.entry.hidden, false);
-  assert.equal(first.document.activeElement, first.nav);
+  assert.equal(first.document.activeElement, first.entry);
   const next = browser({ storage: first.storage });
   assert.equal(next.tip.hidden, true);
   next.entry.click();

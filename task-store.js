@@ -3,6 +3,9 @@
 
   const storageKey = 'long-term-goals-and-today:state';
   const priorities = ['P0', 'P1', 'P2'];
+  const taskColors = ['red', 'purple', 'yellow', 'blue', 'white'];
+  const archiveDelay = 24 * 60 * 60 * 1000;
+  const snapshotVersion = 2;
   const tagFields = ['importance', 'urgency'];
   const quadrantKeys = ['yes-yes', 'yes-no', 'no-yes', 'no-no', 'unclassified'];
   const locales = ['zh-CN', 'ja', 'en'];
@@ -22,6 +25,38 @@
 
   function makeTask(title, goalId = null) {
     return { id: newId('task'), title, goalId, done: false };
+  }
+
+  function taskColor(task) {
+    return task.taskPriority ?? 'white';
+  }
+
+  function orderedChecklist(tasks) {
+    // The saved order breaks timestamp ties and preserves the addition order of legacy entries.
+    return [...tasks].reverse().sort((first, second) =>
+      taskColors.indexOf(taskColor(first)) - taskColors.indexOf(taskColor(second)) ||
+      (second.addedAt ?? 0) - (first.addedAt ?? 0));
+  }
+
+  function taskArchiveAt(task) {
+    if (task.checklistArchived) return -Infinity;
+    if (!task.done) return Infinity;
+    return task.completedAt === undefined ? -Infinity : task.completedAt + archiveDelay;
+  }
+
+  function isTaskArchived(task, now = Date.now()) {
+    return taskArchiveAt(task) <= now;
+  }
+
+  function setTaskDone(task, done, now = Date.now()) {
+    task.done = done;
+    if (done) task.completedAt = now;
+    else delete task.completedAt;
+  }
+
+  function restoreTask(task) {
+    delete task.checklistArchived;
+    setTaskDone(task, false);
   }
 
   function makeGoal(title, priority, deadline = '') {
@@ -47,7 +82,7 @@
 
   function snapshotOf({ goals, checklistTasks, locale, quadrantOpen, epoch }) {
     return JSON.parse(JSON.stringify({
-      version: 1, epoch, locale, quadrantOpen, goals,
+      version: snapshotVersion, epoch, locale, quadrantOpen, goals,
       standaloneTasks: checklistTasks.filter(task => task.goalId === null),
       // Keep the original name, which represents membership in the task board.
       todayTaskIds: checklistTasks.map(task => task.id)
@@ -56,7 +91,7 @@
 
   function parseSnapshot(raw) {
     const saved = JSON.parse(raw);
-    if (saved?.version !== 1 || !Array.isArray(saved.goals) ||
+    if (![1, snapshotVersion].includes(saved?.version) || !Array.isArray(saved.goals) ||
         !Array.isArray(saved.standaloneTasks) || !Array.isArray(saved.todayTaskIds)) {
       throw new Error('Unrecognized task data');
     }
@@ -80,6 +115,11 @@
         if (task[field] === 'yes' || task[field] === 'no') clean[field] = task[field];
       }
       if (task.checklistArchived === true) clean.checklistArchived = true;
+      if (taskColors.includes(task.taskPriority)) clean.taskPriority = task.taskPriority;
+      if (Number.isSafeInteger(task.addedAt) && task.addedAt >= 0) clean.addedAt = task.addedAt;
+      if (task.done && Number.isSafeInteger(task.completedAt) && task.completedAt >= 0) {
+        clean.completedAt = task.completedAt;
+      }
       if (typeof task.planDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(task.planDate) &&
           Number.isFinite(Date.parse(task.planDate))) clean.planDate = task.planDate;
       tasks.set(clean.id, clean);
@@ -106,7 +146,7 @@
       if (!boardIds.has(task.id)) delete task.checklistArchived;
       if (!boardIds.has(task.id) || task.checklistArchived) delete task.planDate;
     }
-    const snapshot = { version: 1 };
+    const snapshot = { version: saved.version };
     if (typeof saved.epoch === 'string' && /^import-\d{1,16}$/.test(saved.epoch)) snapshot.epoch = saved.epoch;
     snapshot.locale = locales.includes(saved.locale) ? saved.locale : 'zh-CN';
     snapshot.quadrantOpen = Object.fromEntries(quadrantKeys
@@ -217,12 +257,13 @@
         });
       },
       async replace(snapshot) {
-        return run(() => write({ ...snapshot, epoch: newId('import') }));
+        return run(() => write({ ...snapshot, version: snapshotVersion, epoch: newId('import') }));
       }
     };
   }
 
-  const api = { storageKey, priorities, tagFields, localDate, makeTask, makeGoal, exampleSnapshot,
+  const api = { storageKey, priorities, taskColors, localDate, makeTask, makeGoal, exampleSnapshot,
+    taskColor, orderedChecklist, taskArchiveAt, isTaskArchived, setTaskDone, restoreTask,
     snapshotOf, parseSnapshot, openSnapshot, createStore, StorageChangedError };
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.todoTaskStore = api;

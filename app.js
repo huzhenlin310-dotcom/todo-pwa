@@ -1,29 +1,25 @@
 (() => {
-  const { storageKey, priorities, tagFields, localDate, makeTask, makeGoal, exampleSnapshot,
+  const { storageKey, priorities, taskColors, localDate, makeTask, makeGoal, exampleSnapshot,
+    taskColor, orderedChecklist, taskArchiveAt, isTaskArchived, setTaskDone, restoreTask,
     snapshotOf, parseSnapshot, openSnapshot, createStore, StorageChangedError } = globalThis.todoTaskStore;
   const webPage = /^https?:$/.test(location.protocol);
   const store = createStore(() => localStorage, webPage ? navigator.locks : undefined);
-  const goalsRoot = document.querySelector('#goals');
+  const goalsRoot = document.querySelector('#active-goals');
   const checklistRoot = document.querySelector('#checklist-tasks');
-  const boardView = document.querySelector('#board-view');
-  const todayView = document.querySelector('#today-view');
-  const todayRoot = document.querySelector('#today-tasks');
-  const todayProgress = document.querySelector('#today-progress');
-  const pastView = document.querySelector('#past-view');
-  const pastRoot = document.querySelector('#past-tasks');
-  const taskViewSwitch = document.querySelector('.task-view-switch');
+  const completedSection = document.querySelector('#completed-section');
+  const completedRoot = document.querySelector('#completed-tasks');
+  const completedToggle = document.querySelector('#completed-toggle');
   const undoNotice = document.querySelector('#undo-notice');
   const undoMessage = document.querySelector('#undo-message');
-  const swipeThreshold = 64;
   const addGoalForm = document.querySelector('#add-goal');
   const addGoalToggle = document.querySelector('#toggle-add-goal');
   const addTaskForm = document.querySelector('#add-task');
-  const addTodayTaskForm = document.querySelector('#add-today-task');
   const languagePicker = document.querySelector('#language');
   const status = document.querySelector('#status');
   const storageNotice = document.querySelector('#storage-notice');
   const retryStorage = document.querySelector('#retry-storage');
   const homeView = document.querySelector('#home-view');
+  const goalsView = document.querySelector('#goals-view');
   const archiveView = document.querySelector('#archive-view');
   const settingsView = document.querySelector('#settings-view');
   const release = JSON.parse(document.querySelector('#app-release').textContent);
@@ -35,42 +31,26 @@
   const backupNotice = document.querySelector('#backup-notice');
   const backupFile = document.querySelector('#backup-file');
   const importButton = document.querySelector('#import-backup');
-  const tagLabels = {
-    importance: { yes: 'important', no: 'notImportant' },
-    urgency: { yes: 'urgent', no: 'notUrgent' }
-  };
-  const quadrants = {
-    'yes-yes': 'importantUrgent', 'yes-no': 'importantNotUrgent',
-    'no-yes': 'notImportantUrgent', 'no-no': 'notImportantNotUrgent',
-    unclassified: 'unclassified'
-  };
   const messages = {
     'zh-CN': {
-      pageTitle: '长期目标与日常待办', language: '语言',
-      goalsHeading: '长期目标', checklistHeading: '日常待办',
-      taskViews: '日常待办视图', boardHeading: '四象限待办', todayHeading: '今日待办', pastHeading: '往期待办',
-      todayProgress: '已完成 {value} / {total} 项',
-      importantUrgent: '重要且紧急', importantNotUrgent: '重要不紧急',
-      notImportantUrgent: '不重要但紧急', notImportantNotUrgent: '不重要不紧急', unclassified: '待分类',
-      planForToday: '加入今天', plannedToday: '已加入今天', planForTodayItem: '将「{value}」加入今天',
-      removeFromToday: '移出今天', removeFromTodayItem: '将「{value}」移出今天', taskUnplanned: '已将「{value}」移出今日待办',
-      planDate: '原计划 {value}', taskPlanned: '已将「{value}」加入今日待办',
-      emptyToday: '今天还没有安排任务。', pickTodayTasks: '去四象限选任务', undo: '撤销', taskPlanRestored: '已恢复「{value}」的原安排',
-      swipeHint: '左滑归档，右滑加入今天。也可点「⋯」。',
-      moreTaskActions: '「{value}」的更多操作', closeTags: '收起',
+      pageTitle: '待办', language: '语言',
+      goalsHeading: '长期目标', goalsLink: '长期目标', checklistHeading: '日常待办',
+      emptyGoals: '还没有长期目标。', emptyPending: '还没有待办。', pendingTasks: '未完成待办',
+      completedTasks: '已完成', autoArchiveHint: '完成满 24 小时后自动归档。',
+      taskImportance: '重要度', taskImportanceFor: '「{value}」的重要度',
+      red: '红', purple: '紫', yellow: '黄', blue: '蓝', white: '白', undo: '撤销',
+      moreTaskActions: '「{value}」的更多操作',
       add: '添加', taskPrompt: '要做什么？',
       goalTitle: '目标名称', deadline: '截止日期（选填）', clearDeadline: '清除日期', priority: '优先级', priorityValue: '优先级 {value}',
       addGoal: '添加目标', saveGoal: '保存目标', editGoal: '编辑目标信息',
       goalNote: '目标笔记', notePrompt: '记录具体情况、思路或做法',
       subtasks: '子待办', stepPrompt: '下一步怎么做？', addStep: '添加子待办',
       addToTasks: '加入待办', removeFromTasks: '移出待办', removeFromArchivedTasks: '移出归档待办', source: '来自 {value}',
-      tags: '标签', taskTags: '「{value}」的标签', importance: '重要性', urgency: '紧急程度',
-      unset: '未设置', important: '重要', notImportant: '不重要', urgent: '紧急', notUrgent: '不紧急',
       dueToday: '今天截止', daysLeft: '剩 {value} 天', dayLeft: '剩 {value} 天',
       daysOverdue: '已超过 {value} 天', dayOverdue: '已超过 {value} 天',
       requireTitle: '请输入名称', taskAdded: '已添加「{value}」', stepAdded: '已添加子待办「{value}」',
       linkedTaskAdded: '已将「{value}」加入日常待办', linkedTaskRemoved: '已将「{value}」移出日常待办',
-      navigation: '页面导航', home: '首页', archiveHeading: '已归档', archive: '归档', restore: '取消归档',
+      navigation: '页面导航', home: '待办', archiveHeading: '已归档', archive: '归档', restore: '取消归档',
       settingsHeading: '设置', historyHeading: '版本更新历史', currentVersion: '当前版本 {value}',
       releaseHistoryUnavailable: '版本历史随发布版本提供。',
       updatesHeading: '检查更新', checkUpdates: '检查更新', updateSchedule: '应用打开时，每 24 小时自动检查一次。',
@@ -85,8 +65,8 @@
       emptyArchiveTasks: '暂无已归档的日常待办。', archived: '已归档「{value}」', restored: '已取消归档「{value}」',
       deleteHeading: '永久删除？', delete: '永久删除', cancel: '取消', deleted: '已永久删除「{value}」',
       deleteGoalPrompt: '将永久删除「{value}」、目标笔记和目标内独有的子待办。已加入日常待办的子待办会作为独立待办保留。',
-      deleteTaskPrompt: '将永久删除「{value}」及其标签。',
-      deleteLinkedTaskPrompt: '将永久删除「{value}」在日常待办中的条目及标签。原目标里的子待办会保留。',
+      deleteTaskPrompt: '将永久删除「{value}」。',
+      deleteLinkedTaskPrompt: '将永久删除「{value}」在日常待办中的条目。原目标里的子待办会保留。',
       storageReadError: '无法读取本地记录，当前显示示例。',
       storageWriteError: '本地保存失败。当前改动仅保留在此页面。', retryStorage: '重试保存', storageSaved: '已保存',
       storageConflict: '本地数据已在另一标签页替换或清除。可以先导出此页的备份，再刷新。',
@@ -103,32 +83,25 @@
       installGuideDesktop: '在地址栏或浏览器菜单中查找安装选项。如果没有，可以用 Chrome 或 Edge 打开此页。'
     },
     ja: {
-      pageTitle: '長期目標とやること', language: '言語',
-      goalsHeading: '長期目標', checklistHeading: 'やること',
-      taskViews: 'やることの表示切り替え', boardHeading: '4象限', todayHeading: '今日のタスク', pastHeading: '未完了の過去タスク',
-      todayProgress: '{total}件中{value}件完了',
-      importantUrgent: '重要かつ緊急', importantNotUrgent: '重要だが緊急ではない',
-      notImportantUrgent: '緊急だが重要ではない', notImportantNotUrgent: '重要でも緊急でもない', unclassified: '未分類',
-      planForToday: '今日に追加', plannedToday: '今日に追加済み', planForTodayItem: '「{value}」を今日に追加',
-      removeFromToday: '今日の予定から外す', removeFromTodayItem: '「{value}」を今日の予定から外す', taskUnplanned: '「{value}」を今日の予定から外しました',
-      planDate: '元の予定：{value}', taskPlanned: '「{value}」を今日のタスクに追加しました',
-      emptyToday: '今日のタスクはまだありません。', pickTodayTasks: '4象限でタスクを選ぶ', undo: '元に戻す', taskPlanRestored: '「{value}」の予定を元に戻しました',
-      swipeHint: '左へスワイプでアーカイブ、右へスワイプで今日に追加できます。「⋯」からも操作できます。',
-      moreTaskActions: '「{value}」のその他の操作', closeTags: '閉じる',
+      pageTitle: 'やること', language: '言語',
+      goalsHeading: '長期目標', goalsLink: '長期目標', checklistHeading: 'やること',
+      emptyGoals: '長期目標はまだありません。', emptyPending: 'タスクはまだありません。', pendingTasks: '未完了のタスク',
+      completedTasks: '完了済み', autoArchiveHint: '完了から24時間後に自動でアーカイブします。',
+      taskImportance: '重要度', taskImportanceFor: '「{value}」の重要度',
+      red: '赤', purple: '紫', yellow: '黄', blue: '青', white: '白', undo: '元に戻す',
+      moreTaskActions: '「{value}」のその他の操作',
       add: '追加', taskPrompt: '何をしますか？',
       goalTitle: '目標名', deadline: '期限（任意）', clearDeadline: '期限をクリア', priority: '優先度', priorityValue: '優先度 {value}',
       addGoal: '目標を追加', saveGoal: '目標を保存', editGoal: '目標を編集',
       goalNote: '目標メモ', notePrompt: '状況や考え、進め方をメモする',
       subtasks: 'サブタスク', stepPrompt: '次に何をしますか？', addStep: 'サブタスクを追加',
       addToTasks: 'リストに追加', removeFromTasks: 'リストから外す', removeFromArchivedTasks: 'アーカイブから外す', source: '目標：{value}',
-      tags: 'タグ', taskTags: '「{value}」のタグ', importance: '重要度', urgency: '緊急度',
-      unset: '未設定', important: '重要', notImportant: '重要ではない', urgent: '緊急', notUrgent: '緊急ではない',
       dueToday: '今日が期限', daysLeft: '残り{value}日', dayLeft: '残り{value}日',
       daysOverdue: '期限を{value}日超過', dayOverdue: '期限を{value}日超過',
       requireTitle: '名前を入力してください', taskAdded: '「{value}」を追加しました',
       stepAdded: 'サブタスク「{value}」を追加しました', linkedTaskAdded: '「{value}」をやることリストに追加しました',
       linkedTaskRemoved: '「{value}」をやることリストから外しました',
-      navigation: 'ページナビゲーション', home: 'ホーム', archiveHeading: 'アーカイブ', archive: 'アーカイブ', restore: '元に戻す',
+      navigation: 'ページナビゲーション', home: 'やること', archiveHeading: 'アーカイブ', archive: 'アーカイブ', restore: '元に戻す',
       settingsHeading: '設定', historyHeading: '更新履歴', currentVersion: '現在のバージョン {value}',
       releaseHistoryUnavailable: '更新履歴はリリース版で確認できます。',
       updatesHeading: '更新の確認', checkUpdates: '更新を確認', updateSchedule: 'アプリを開いている間は、24時間ごとに更新を自動確認します。',
@@ -143,8 +116,8 @@
       emptyArchiveTasks: 'アーカイブされたタスクはありません。', archived: '「{value}」をアーカイブしました', restored: '「{value}」を元に戻しました',
       deleteHeading: '完全に削除しますか？', delete: '完全に削除', cancel: 'キャンセル', deleted: '「{value}」を完全に削除しました',
       deleteGoalPrompt: '「{value}」と目標メモ、目標内だけにあるサブタスクを完全に削除します。やることリストに追加済みのサブタスクは独立したタスクとして残ります。',
-      deleteTaskPrompt: '「{value}」とそのタグを完全に削除します。',
-      deleteLinkedTaskPrompt: 'やることリストから「{value}」とそのタグを完全に削除します。元の目標にあるサブタスクは残ります。',
+      deleteTaskPrompt: '「{value}」を完全に削除します。',
+      deleteLinkedTaskPrompt: 'やることリストから「{value}」を完全に削除します。元の目標にあるサブタスクは残ります。',
       storageReadError: '保存データを読み込めなかったため、サンプルを表示しています。',
       storageWriteError: '保存できませんでした。変更はこのページを開いている間だけ保持されます。',
       retryStorage: '保存を再試行', storageSaved: '保存しました',
@@ -162,31 +135,24 @@
       installGuideDesktop: 'アドレスバーかブラウザーのメニューでインストール項目を探してください。表示されない場合は Chrome または Edge で開けます。'
     },
     en: {
-      pageTitle: 'Long-term Goals and Tasks', language: 'Language',
-      goalsHeading: 'Long-term goals', checklistHeading: 'Tasks',
-      taskViews: 'Task views', boardHeading: 'Four quadrants', todayHeading: 'Today', pastHeading: 'Past tasks',
-      todayProgress: '{value} of {total} completed',
-      importantUrgent: 'Important and urgent', importantNotUrgent: 'Important, not urgent',
-      notImportantUrgent: 'Urgent, not important', notImportantNotUrgent: 'Neither important nor urgent', unclassified: 'Unclassified',
-      planForToday: 'Add to today', plannedToday: 'Added to today', planForTodayItem: 'Add “{value}” to today',
-      removeFromToday: 'Remove from today', removeFromTodayItem: 'Remove “{value}” from today', taskUnplanned: 'Removed “{value}” from today',
-      planDate: 'Originally planned for {value}', taskPlanned: 'Added “{value}” to today',
-      emptyToday: 'Nothing planned for today yet.', pickTodayTasks: 'Choose tasks from Four quadrants', undo: 'Undo', taskPlanRestored: 'Restored the plan for “{value}”',
-      swipeHint: 'Swipe left to archive or right to add to today. You can also use “⋯”.',
-      moreTaskActions: 'More actions for “{value}”', closeTags: 'Close',
+      pageTitle: 'Tasks', language: 'Language',
+      goalsHeading: 'Long-term goals', goalsLink: 'Goals', checklistHeading: 'Tasks',
+      emptyGoals: 'No long-term goals yet.', emptyPending: 'No pending tasks.', pendingTasks: 'Pending tasks',
+      completedTasks: 'Completed', autoArchiveHint: 'Completed tasks are archived after 24 hours.',
+      taskImportance: 'Importance', taskImportanceFor: 'Importance of “{value}”',
+      red: 'Red', purple: 'Purple', yellow: 'Yellow', blue: 'Blue', white: 'White', undo: 'Undo',
+      moreTaskActions: 'More actions for “{value}”',
       add: 'Add', taskPrompt: 'What do you need to do?',
       goalTitle: 'Goal name', deadline: 'Due date (optional)', clearDeadline: 'Clear due date', priority: 'Priority', priorityValue: 'Priority {value}',
       addGoal: 'Add goal', saveGoal: 'Save goal', editGoal: 'Edit goal',
       goalNote: 'Goal notes', notePrompt: 'Capture context, ideas, or how to proceed',
       subtasks: 'Subtasks', stepPrompt: 'What’s the next step?', addStep: 'Add subtask',
       addToTasks: 'Add to tasks', removeFromTasks: 'Remove from tasks', removeFromArchivedTasks: 'Remove archived entry', source: 'From {value}',
-      tags: 'Tags', taskTags: 'Tags for “{value}”', importance: 'Importance', urgency: 'Urgency',
-      unset: 'Not set', important: 'Important', notImportant: 'Not important', urgent: 'Urgent', notUrgent: 'Not urgent',
       dueToday: 'Due today', daysLeft: '{value} days left', dayLeft: '1 day left',
       daysOverdue: '{value} days late', dayOverdue: '1 day late',
       requireTitle: 'Enter a name', taskAdded: 'Added “{value}”', stepAdded: 'Added subtask “{value}”',
       linkedTaskAdded: 'Added “{value}” to tasks', linkedTaskRemoved: 'Removed “{value}” from tasks',
-      navigation: 'Page navigation', home: 'Home', archiveHeading: 'Archived', archive: 'Archive', restore: 'Restore',
+      navigation: 'Page navigation', home: 'Tasks', archiveHeading: 'Archived', archive: 'Archive', restore: 'Restore',
       settingsHeading: 'Settings', historyHeading: 'Release history', currentVersion: 'Current version {value}',
       releaseHistoryUnavailable: 'Release history is available in published builds.',
       updatesHeading: 'Updates', checkUpdates: 'Check for updates', updateSchedule: 'Checks automatically every 24 hours while the app is open.',
@@ -201,8 +167,8 @@
       emptyArchiveTasks: 'No archived tasks.', archived: 'Archived “{value}”', restored: 'Restored “{value}”',
       deleteHeading: 'Delete permanently?', delete: 'Delete permanently', cancel: 'Cancel', deleted: 'Permanently deleted “{value}”',
       deleteGoalPrompt: 'Permanently delete “{value}”, its notes, and subtasks that only belong to this goal. Subtasks already added to Tasks will be kept as standalone tasks.',
-      deleteTaskPrompt: 'Permanently delete “{value}” and its tags.',
-      deleteLinkedTaskPrompt: 'Permanently remove “{value}” and its tags from Tasks. The subtask will remain in its goal.',
+      deleteTaskPrompt: 'Permanently delete “{value}”.',
+      deleteLinkedTaskPrompt: 'Permanently remove “{value}” from Tasks. The subtask will remain in its goal.',
       storageReadError: 'Could not load saved data. Sample data is shown.',
       storageWriteError: 'Could not save. Changes are available while this page stays open.', retryStorage: 'Retry saving', storageSaved: 'Saved',
       storageConflict: 'Local data was replaced or cleared in another tab. Export this tab’s backup before refreshing if you want to keep your edits.',
@@ -234,9 +200,8 @@
   let refreshPending = false;
   let pendingImport;
   let importing = false;
-  let displayedDay = localDate(new Date());
-  let midnightTimer;
-  let swipe;
+  let nextArchiveAt = Infinity;
+  let archiveTimer;
   let pendingUndo;
   let undoTimer;
   let savedNoticeTimer;
@@ -329,7 +294,7 @@
     if (!refreshPending || saveInProgress || pendingSnapshot !== baseline || importing || importDialog.open ||
         pendingUndo || deleteDialog.open || document.hidden) return;
     const active = document.activeElement;
-    if ([goalsRoot, checklistRoot, todayRoot, pastRoot, archiveGoalsRoot, archiveTasksRoot]
+    if ([goalsRoot, checklistRoot, completedRoot, archiveGoalsRoot, archiveTasksRoot]
       .some(container => container.contains(active))) return;
     if (goalsRoot.querySelector('.edit-goal[open]') || [...goalsRoot.querySelectorAll('.add-step input')]
       .some(input => input.value)) return;
@@ -450,33 +415,19 @@
       <button type="submit" data-i18n="${goal.id ? 'saveGoal' : 'addGoal'}"></button>`;
   }
 
-  function tagBadges(task) {
-    return tagFields.filter(field => task[field]).map(field => {
-      const value = task[field];
-      return `<span class="task-tag" data-tag="${field}-${value}" data-i18n="${tagLabels[field][value]}"></span>`;
-    }).join('');
+  function taskPriorityOptions(selected) {
+    return taskColors.map(color => `<option value="${color}" data-i18n="${color}"
+      ${color === selected ? 'selected' : ''}></option>`).join('');
   }
 
-  function tagEditor(task) {
-    const groups = tagFields.map(field => {
-      const choices = Object.entries({ '': 'unset', ...tagLabels[field] }).map(([value, label]) => `
-        <label class="tag-choice">
-          <input type="radio" name="${task.id}-${field}" data-tag-field="${field}" value="${value}"
-            ${(task[field] ?? '') === value ? 'checked' : ''}>
-          <span data-i18n="${label}"></span>
-        </label>`).join('');
-      return `<fieldset class="tag-group">
-        <legend data-i18n="${field}"></legend>
-        <div class="tag-choices">${choices}</div>
-      </fieldset>`;
-    }).join('');
-    return `<div class="tag-editor" id="tags-${task.id}" hidden>
-      <header class="section-head">
-        <h4 data-i18n="tags"></h4>
-        <button type="button" class="quiet-action" data-close-tags data-i18n="closeTags"></button>
-      </header>
-      ${groups}
-    </div>`;
+  function taskPriorityControl(task) {
+    const color = taskColor(task);
+    return `<label class="task-color-control" data-color="${color}">
+      <span class="priority-dot" aria-hidden="true"></span>
+      <select data-task-priority="${task.id}" data-i18n-label="taskImportanceFor" data-i18n-value="${escapeText(task.title)}">
+        ${taskPriorityOptions(color)}
+      </select>
+    </label>`;
   }
 
   function archiveButton(action, type, item) {
@@ -486,22 +437,11 @@
       data-i18n-value="${escapeText(item.title)}"></button>`;
   }
 
-  function taskDetails(task, origin, showTags, dateLabel = '', showScheduleStatus = false) {
+  function taskDetails(task, origin) {
     return `<span class="task-text">
       <span class="task-title">${escapeText(task.title)}</span>
       ${origin ? `<span class="source" data-i18n="source" data-i18n-value="${escapeText(origin.title)}"></span>` : ''}
-      ${dateLabel}
-      ${showScheduleStatus ? `<span class="source board-schedule-status" data-i18n="plannedToday"
-        ${task.planDate === displayedDay ? '' : 'hidden'}></span>` : ''}
-      ${showTags ? `<span class="task-tags">${tagBadges(task)}</span>` : ''}
     </span>`;
-  }
-
-  function todayButton(task, inBoard) {
-    const unavailable = task.done || task.planDate === displayedDay;
-    return `<button type="button" class="quiet-action${inBoard ? ' board-plan' : ''}" data-schedule-task="${task.id}"
-      data-i18n="planForToday" data-i18n-label="planForTodayItem" data-i18n-value="${escapeText(task.title)}"
-      ${unavailable ? 'hidden disabled' : ''}></button>`;
   }
 
   function taskMenu(task, actions) {
@@ -511,56 +451,35 @@
     </details>`;
   }
 
-  function taskRow(task, view) {
-    const inGoal = view === 'goal';
-    const inChecklist = inGoal && checklistTasks.includes(task);
+  function taskRow(task, inGoal = false) {
     const origin = inGoal ? null : goals.find(goal => goal.id === task.goalId);
-    let action = '';
-    let dateLabel = '';
-    if (inGoal) {
-      action = `<button type="button" class="secondary" data-plan="${task.id}" data-i18n="${planMessage(task, inChecklist)}"
-        ${!inChecklist && task.done ? 'disabled' : ''}></button>`;
-    } else if (view === 'board') {
-      action = `<div class="row-actions">
-          ${todayButton(task, true)}
-          ${taskMenu(task, `<button type="button" class="tag-toggle quiet-action" aria-controls="tags-${task.id}" aria-expanded="false"
-            data-i18n="tags" data-i18n-label="taskTags" data-i18n-value="${escapeText(task.title)}"></button>
-          ${archiveButton('archive', 'task', task)}`)}
-        </div>${tagEditor(task)}`;
-    } else if (view === 'today') {
-      action = `<button type="button" class="quiet-action" data-remove-today="${task.id}"
-        data-i18n="removeFromToday" data-i18n-label="removeFromTodayItem" data-i18n-value="${escapeText(task.title)}"></button>`;
-    } else if (view === 'past') {
-      const formatted = new Date(`${task.planDate}T00:00:00Z`).toLocaleDateString(locale, { dateStyle: 'medium', timeZone: 'UTC' });
-      dateLabel = `<time class="plan-date" datetime="${task.planDate}">${escapeText(translate('planDate', formatted))}</time>`;
-      action = taskMenu(task, `${todayButton(task, false)}${archiveButton('archive', 'task', task)}`);
-    }
-    const content = `
+    const inChecklist = inGoal && checklistTasks.includes(task);
+    const actions = inGoal
+      ? `<button type="button" class="secondary" data-plan="${task.id}" data-i18n="${planMessage(task, inChecklist)}"
+        ${!inChecklist && task.done ? 'disabled' : ''}></button>`
+      : `<div class="row-actions">${taskPriorityControl(task)}${taskMenu(task, archiveButton('archive', 'task', task))}</div>`;
+    return `<li class="task ${inGoal ? 'goal-task' : 'checklist-task'}" data-row-task="${task.id}">
       <label class="task-check">
         <input type="checkbox" data-task="${task.id}" ${task.done ? 'checked' : ''}>
-        ${taskDetails(task, origin, !inGoal, dateLabel, view === 'board')}
+        ${taskDetails(task, origin)}
       </label>
-      ${action}`;
-    return `<li class="task ${view}-task" data-row-task="${task.id}" data-importance="${task.importance ?? ''}">${view === 'past' ? `
-      <div class="swipe-preview" aria-hidden="true">
-        <span data-swipe-action="right" data-i18n="planForToday"></span>
-        <span data-swipe-action="left" data-i18n="archive"></span>
-      </div>
-      <div class="past-task-content">${content}</div>` : content}
+      ${actions}
     </li>`;
   }
 
   function renderSteps(goal, card) {
     const steps = card.querySelector('.steps');
-    steps.innerHTML = goal.steps.map(task => taskRow(task, 'goal')).join('');
+    steps.innerHTML = goal.steps.map(task => taskRow(task, true)).join('');
     localize(steps);
   }
 
   function goalSummary(goal) {
     return `<summary data-priority="${goal.priority}">
       <span class="goal-title">${escapeText(goal.title)}</span>
-      <span class="badge" data-i18n-label="priorityValue" data-i18n-value="${goal.priority}">${goal.priority}</span>
-      ${goal.deadline ? `<time class="countdown" datetime="${goal.deadline}"></time>` : ''}
+      <span class="goal-meta">
+        <span class="badge" data-i18n-label="priorityValue" data-i18n-value="${goal.priority}">${goal.priority}</span>
+        ${goal.deadline ? `<time class="countdown" datetime="${goal.deadline}"></time>` : ''}
+      </span>
       <span class="arrow" aria-hidden="true"></span>
     </summary>`;
   }
@@ -601,111 +520,67 @@
     return card;
   }
 
-  function setTagEditorOpen(button, open) {
-    button.setAttribute('aria-expanded', open);
-    document.getElementById(button.getAttribute('aria-controls')).hidden = !open;
-  }
-
-  function quadrantGroup(key) {
-    return `<details class="quadrant" data-quadrant="${key}">
-      <summary><span data-i18n="${quadrants[key]}"></span><span class="quadrant-count"></span><span class="arrow" aria-hidden="true"></span></summary>
-      <ul></ul>
-    </details>`;
-  }
-
-  function taskQuadrant(task) {
-    return task.importance && task.urgency ? `${task.importance}-${task.urgency}` : 'unclassified';
-  }
-
   function renderChecklist() {
-    displayedDay = localDate(new Date());
-    const expandedId = checklistRoot.querySelector('.tag-toggle[aria-expanded="true"]')?.getAttribute('aria-controls');
-    const groups = Object.fromEntries(Object.keys(quadrants).map(key => [key, []]));
-    for (const task of checklistTasks) {
-      if (!task.checklistArchived) groups[taskQuadrant(task)].push(task);
-    }
-    checklistRoot.querySelectorAll('[data-quadrant]').forEach(group => {
-      const key = group.dataset.quadrant;
-      const tasks = groups[key];
-      group.open = quadrantOpen[key] ?? (tasks.length > 0);
-      group.querySelector('.quadrant-count').textContent = tasks.length;
-      group.querySelector('ul').innerHTML = tasks.map(task => taskRow(task, 'board')).join('');
-    });
-    localize(checklistRoot);
-    if (expandedId) {
-      const button = checklistRoot.querySelector(`[aria-controls="${expandedId}"]`);
-      if (button) {
-        button.closest('.quadrant').open = true;
-        setTagEditorOpen(button, true);
+    const now = Date.now();
+    const pending = [];
+    const completed = [];
+    nextArchiveAt = Infinity;
+    for (const task of orderedChecklist(checklistTasks)) {
+      const archiveAt = taskArchiveAt(task);
+      if (archiveAt <= now) continue;
+      if (task.done) {
+        completed.push(task);
+        nextArchiveAt = Math.min(nextArchiveAt, archiveAt);
+      } else {
+        pending.push(task);
       }
     }
-    renderToday();
-  }
 
-  function orderedTodayTasks() {
-    return checklistTasks.filter(task => !task.checklistArchived && task.planDate === displayedDay)
-      .sort((first, second) => Number(first.done) - Number(second.done));
-  }
+    const focused = document.activeElement;
+    const list = focused.closest('#checklist-tasks, #completed-tasks');
+    const row = list && focused.closest('[data-row-task]');
+    const sibling = row && (row.nextElementSibling ?? row.previousElementSibling);
+    const selector = focused.matches('select') ? 'select' : focused.matches('summary') ? 'summary' : 'input';
 
-  function updateTodayProgress(tasks) {
-    const completed = tasks.filter(task => task.done).length;
-    const numbers = new Intl.NumberFormat(locale);
-    const progress = translate('todayProgress', numbers.format(completed)).replace('{total}', numbers.format(tasks.length));
-    if (todayProgress.textContent !== progress) todayProgress.textContent = progress;
-  }
+    checklistRoot.innerHTML = pending.map(task => taskRow(task)).join('');
+    completedRoot.innerHTML = completed.map(task => taskRow(task)).join('');
+    localize(checklistRoot);
+    localize(completedRoot);
+    document.querySelector('#no-tasks').hidden = pending.length > 0;
+    document.querySelector('#completed-count').textContent = new Intl.NumberFormat(locale).format(completed.length);
+    completedSection.hidden = completed.length === 0;
+    if (completedSection.hidden) completedSection.open = false;
 
-  function renderToday() {
-    swipe = undefined;
-    const current = orderedTodayTasks();
-    const past = checklistTasks.filter(task => !task.checklistArchived && task.planDate && task.planDate < displayedDay && !task.done);
-    todayRoot.innerHTML = current.map(task => taskRow(task, 'today')).join('');
-    pastRoot.innerHTML = past.map(task => taskRow(task, 'past')).join('');
-    document.querySelector('#no-today-tasks').hidden = current.length > 0;
-    pastView.hidden = past.length === 0;
-    localize(todayView);
-    updateTodayProgress(current);
-  }
-
-  function syncTodayCompletion(task) {
-    const tasks = orderedTodayTasks();
-    const following = tasks[tasks.indexOf(task) + 1];
-    const row = todayRoot.querySelector(`[data-row-task="${task.id}"]`);
-    const nextRow = following ? todayRoot.querySelector(`[data-row-task="${following.id}"]`) : null;
-    if (row && row.nextElementSibling !== nextRow) {
-      const focused = document.activeElement;
-      todayRoot.insertBefore(row, nextRow);
-      if (row.contains(focused)) focused.focus({ preventScroll: true });
+    if (row) {
+      const sameRow = list.querySelector(`[data-row-task="${row.dataset.rowTask}"] ${selector}`);
+      const neighbor = sibling && list.querySelector(`[data-row-task="${sibling.dataset.rowTask}"] input`);
+      const otherRow = homeView.querySelector(`[data-row-task="${row.dataset.rowTask}"] input`);
+      const destination = sameRow ?? neighbor ?? (otherRow?.getClientRects().length ? otherRow : null)
+        ?? (completedSection.hidden ? addTaskForm.elements.title : completedToggle);
+      destination.focus({ preventScroll: true });
+    } else if (focused === completedToggle && completedSection.hidden) {
+      addTaskForm.elements.title.focus({ preventScroll: true });
     }
-    updateTodayProgress(tasks);
-  }
 
-  function syncTodayButton(task) {
-    const button = checklistRoot.querySelector(`[data-schedule-task="${task.id}"]`);
-    if (!button) return;
-    const planned = task.planDate === displayedDay;
-    button.hidden = task.done || planned;
-    button.disabled = button.hidden;
-    button.closest('.board-task').querySelector('.board-schedule-status').hidden = !planned;
-  }
-
-  function scheduleToday(task) {
-    const today = localDate(new Date());
-    if (task.done || task.checklistArchived || task.planDate === today) return false;
-    clearUndo(task);
-    task.planDate = today;
-    saveState();
-    if (today !== displayedDay) renderChecklist();
-    else {
-      syncTodayButton(task);
-      renderToday();
+    clearTimeout(archiveTimer);
+    if (Number.isFinite(nextArchiveAt)) {
+      archiveTimer = setTimeout(() => {
+        if (Date.now() >= nextArchiveAt) refreshDueArchive();
+        else renderChecklist();
+      }, Math.min(2_147_483_647, Math.max(1, nextArchiveAt - Date.now())));
     }
-    status.textContent = translate('taskPlanned', task.title);
-    return true;
+  }
+
+  function refreshDueArchive() {
+    if (Date.now() < nextArchiveAt) return;
+    renderChecklist();
+    if (!archiveView.hidden) renderArchivedTasks();
+    if (!goalsView.hidden) checklistTasks.forEach(syncPlanButton);
   }
 
   function planMessage(task, inChecklist) {
     if (!inChecklist) return 'addToTasks';
-    return task.checklistArchived ? 'removeFromArchivedTasks' : 'removeFromTasks';
+    return isTaskArchived(task) ? 'removeFromArchivedTasks' : 'removeFromTasks';
   }
 
   function syncPlanButton(task) {
@@ -715,11 +590,6 @@
     button.dataset.i18n = planMessage(task, inChecklist);
     button.textContent = translate(button.dataset.i18n);
     button.disabled = task.done && !inChecklist;
-  }
-
-  function syncGoalTaskImportance(task) {
-    const row = goalsRoot.querySelector(`[data-row-task="${task.id}"]`);
-    if (row) row.dataset.importance = task.importance ?? '';
   }
 
   function removeFromChecklist(task, index) {
@@ -748,7 +618,8 @@
       renderChecklist();
       if (!archiveView.hidden) renderArchive();
       const focusTarget = archiveView.hidden
-        ? goalsRoot.querySelector(`[data-plan="${task.id}"]`) ?? document.querySelector('#checklist-heading')
+        ? (!goalsView.hidden ? goalsRoot.querySelector(`[data-plan="${task.id}"]`) : null)
+          ?? document.querySelector(`#${currentPage()}-view h1`)
         : document.querySelector('#archive-heading');
       focusTarget.focus({ preventScroll: true });
       status.textContent = translate('linkedTaskAdded', task.title);
@@ -763,18 +634,43 @@
 
   function archivedTaskRow(task, inGoal) {
     const origin = inGoal ? null : goals.find(goal => goal.id === task.goalId);
-    return `<li class="task archive-task" data-importance="${task.importance ?? ''}">
+    const color = taskColor(task);
+    const actions = inGoal ? '' : `<div class="row-actions">
+      <span class="archive-priority" data-color="${color}">
+        <span class="priority-dot" aria-hidden="true"></span><span data-i18n="${color}"></span>
+      </span>
+      ${taskMenu(task, archiveButton('restore', 'task', task) + archiveButton('delete', 'task', task))}
+    </div>`;
+    return `<li class="task archive-task" data-row-task="${task.id}">
       <label class="task-check"><input type="checkbox" ${task.done ? 'checked' : ''} disabled>
-        ${taskDetails(task, origin, true)}
+        ${taskDetails(task, origin)}
       </label>
-      ${inGoal ? '' : taskMenu(task, archiveButton('restore', 'task', task) + archiveButton('delete', 'task', task))}
+      ${actions}
     </li>`;
+  }
+
+  function renderArchivedTasks() {
+    const now = Date.now();
+    const archivedTasks = orderedChecklist(checklistTasks).filter(task => isTaskArchived(task, now));
+    const menu = archiveTasksRoot.querySelector('.task-menu[open]');
+    const focusedRow = document.activeElement.closest('#archived-tasks [data-row-task]');
+    const action = document.activeElement.dataset.archiveAction;
+    archiveTasksRoot.innerHTML = archivedTasks.map(task => archivedTaskRow(task, false)).join('');
+    document.querySelector('#no-archived-tasks').hidden = archivedTasks.length > 0;
+    localize(archiveTasksRoot);
+    if (focusedRow) {
+      const updated = archiveTasksRoot.querySelector(`[data-row-task="${focusedRow.dataset.rowTask}"] .task-menu`);
+      if (updated) {
+        updated.open = menu?.closest('[data-row-task]') === focusedRow;
+        (action ? updated.querySelector(`[data-archive-action="${action}"]`) : updated.querySelector('summary'))
+          .focus({ preventScroll: true });
+      }
+    }
   }
 
   function renderArchive() {
     const expanded = new Set([...archiveGoalsRoot.querySelectorAll('details[open]')].map(card => card.dataset.archivedGoal));
     const archivedGoals = goals.filter(goal => goal.archived);
-    const archivedTasks = checklistTasks.filter(task => task.checklistArchived);
     archiveGoalsRoot.innerHTML = archivedGoals.map(goal => `
       <details class="goal" data-archived-goal="${goal.id}" ${expanded.has(goal.id) ? 'open' : ''}>
         ${goalSummary(goal)}
@@ -785,16 +681,15 @@
           ${goalArchiveActions(goal)}
         </div>
       </details>`).join('');
-    archiveTasksRoot.innerHTML = archivedTasks.map(task => archivedTaskRow(task, false)).join('');
     document.querySelector('#no-archived-goals').hidden = archivedGoals.length > 0;
-    document.querySelector('#no-archived-tasks').hidden = archivedTasks.length > 0;
+    renderArchivedTasks();
     localize(archiveView);
     renderCountdowns(archiveGoalsRoot);
   }
 
   function renderView(focusHeading = false) {
     const page = currentPage();
-    const views = { home: homeView, archive: archiveView, settings: settingsView };
+    const views = { home: homeView, goals: goalsView, archive: archiveView, settings: settingsView };
     for (const [name, view] of Object.entries(views)) {
       const active = name === page;
       view.hidden = !active;
@@ -804,6 +699,7 @@
     }
     renderPageTitle();
     if (page === 'archive') renderArchive();
+    if (page === 'goals') checklistTasks.forEach(syncPlanButton);
     if (focusHeading) {
       window.scrollTo(0, 0);
       views[page].querySelector('h1').focus({ preventScroll: true });
@@ -812,11 +708,11 @@
 
   function currentPage() {
     const page = location.hash.slice(1);
-    return ['archive', 'settings'].includes(page) ? page : 'home';
+    return ['goals', 'archive', 'settings'].includes(page) ? page : 'home';
   }
 
   function renderPageTitle() {
-    const titles = { home: 'pageTitle', archive: 'archiveHeading', settings: 'settingsHeading' };
+    const titles = { home: 'pageTitle', goals: 'goalsHeading', archive: 'archiveHeading', settings: 'settingsHeading' };
     document.title = translate(titles[currentPage()]);
   }
 
@@ -857,36 +753,36 @@
     if (pendingUndo) restartUndoTimer();
   });
 
-  function setArchived(item, type, archived) {
-    const field = type === 'goal' ? 'archived' : 'checklistArchived';
-    const originalPlanDate = item.planDate;
+  function setArchived(item, type, archived, undoing = false) {
+    const isGoal = type === 'goal';
+    const field = isGoal ? 'archived' : 'checklistArchived';
     if (archived) item[field] = true;
     else {
-      delete item[field];
       clearUndo(item);
+      if (isGoal || undoing) delete item[field];
+      else restoreTask(item);
     }
-    if (type === 'task' && archived) delete item.planDate;
+    if (!isGoal && archived) delete item.planDate;
     saveState();
 
-    if (type === 'goal') {
+    if (isGoal) {
       if (archived) goalsRoot.querySelector(`[data-goal="${item.id}"]`).remove();
       else appendGoal(item);
     } else {
+      const checkbox = goalsRoot.querySelector(`input[data-task="${item.id}"]`);
+      if (checkbox) checkbox.checked = item.done;
       syncPlanButton(item);
       renderChecklist();
     }
 
-    if (!archived) renderArchive();
-    const heading = archiveView.hidden
-      ? (type === 'goal' ? '#goals-heading' : '#checklist-heading')
-      : (type === 'goal' ? '#archived-goals-heading' : '#archived-tasks-heading');
+    if (!archiveView.hidden) renderArchive();
+    const heading = archiveView.hidden ? `#${currentPage()}-view h1`
+      : (isGoal ? '#archived-goals-heading' : '#archived-tasks-heading');
     document.querySelector(heading).focus({ preventScroll: true });
     if (archived) {
       offerUndo(item, 'archived', () => {
-        const entries = type === 'goal' ? goals : checklistTasks;
-        if (!entries.includes(item) || !item[field]) return;
-        if (type === 'task' && originalPlanDate) item.planDate = originalPlanDate;
-        setArchived(item, type, false);
+        const entries = isGoal ? goals : checklistTasks;
+        if (entries.includes(item) && item[field]) setArchived(item, type, false, true);
       });
     } else {
       status.textContent = translate('restored', item.title);
@@ -904,9 +800,11 @@
       checklistTasks.splice(checklistTasks.indexOf(item), 1);
       delete item.checklistArchived;
       delete item.planDate;
-      for (const field of tagFields) delete item[field];
+      delete item.taskPriority;
+      delete item.addedAt;
+      delete item.importance;
+      delete item.urgency;
       syncPlanButton(item);
-      syncGoalTaskImportance(item);
     }
     saveState();
     renderChecklist();
@@ -934,6 +832,12 @@
 
   document.addEventListener('input', event => {
     if (event.target.matches('input[name="title"]')) event.target.setCustomValidity('');
+    const feedback = event.target.form?.nextElementSibling;
+    if (feedback?.matches('.form-feedback') && feedback.textContent) {
+      feedback.textContent = '';
+      delete feedback.dataset.i18n;
+      delete feedback.dataset.i18nValue;
+    }
     if (event.target.matches('.goal textarea')) {
       const goal = goals.find(item => item.id === event.target.closest('.goal').dataset.goal);
       goal.note = event.target.value;
@@ -944,115 +848,9 @@
   languagePicker.addEventListener('change', () => {
     locale = languagePicker.value;
     renderLanguage();
-    renderToday();
+    renderChecklist();
     saveState();
   });
-
-  function selectTaskView(view) {
-    refreshLocalDay();
-    const showToday = view === 'today';
-    todayView.hidden = !showToday;
-    boardView.hidden = showToday;
-    taskViewSwitch.querySelectorAll('button').forEach(option => option.setAttribute('aria-pressed', option.dataset.taskView === view));
-  }
-
-  taskViewSwitch.addEventListener('click', event => {
-    const button = event.target.closest('[data-task-view]');
-    if (button) selectTaskView(button.dataset.taskView);
-  });
-
-  document.querySelector('#pick-today-tasks').addEventListener('click', () => {
-    selectTaskView('board');
-    taskViewSwitch.querySelector('[data-task-view="board"]').focus({ preventScroll: true });
-  });
-
-  document.addEventListener('click', event => {
-    const button = event.target.closest('[data-schedule-task]');
-    if (!button) return;
-    const task = checklistTasks.find(item => item.id === button.dataset.scheduleTask);
-    if (!task || !scheduleToday(task)) return;
-    const list = button.classList.contains('board-plan') ? checklistRoot : todayRoot;
-    list.querySelector(`input[data-task="${task.id}"]`)?.focus({ preventScroll: true });
-  });
-
-  todayRoot.addEventListener('click', event => {
-    const button = event.target.closest('[data-remove-today]');
-    if (!button) return;
-    const task = checklistTasks.find(item => item.id === button.dataset.removeToday);
-    if (!task || task.checklistArchived || task.planDate !== localDate(new Date())) {
-      refreshLocalDay();
-      return;
-    }
-
-    const row = button.closest('.today-task');
-    const neighbor = row.nextElementSibling ?? row.previousElementSibling;
-    const originalPlanDate = task.planDate;
-    delete task.planDate;
-    saveState();
-    syncTodayButton(task);
-    renderToday();
-
-    const nextButton = neighbor && todayRoot.querySelector(`[data-remove-today="${neighbor.dataset.rowTask}"]`);
-    (nextButton ?? taskViewSwitch.querySelector('[data-task-view="today"]')).focus({ preventScroll: true });
-    offerUndo(task, 'taskUnplanned', () => {
-      if (!checklistTasks.includes(task) || task.checklistArchived || task.planDate) return;
-      task.planDate = originalPlanDate;
-      saveState();
-      renderChecklist();
-      const view = todayView.hidden ? boardView : todayView;
-      const checkbox = view.querySelector(`input[data-task="${task.id}"]`);
-      if (archiveView.hidden) (checkbox ?? taskViewSwitch.querySelector('[aria-pressed="true"]')).focus({ preventScroll: true });
-      else document.querySelector('#archive-heading').focus({ preventScroll: true });
-      status.textContent = translate('taskPlanRestored', task.title);
-    });
-  });
-
-  pastRoot.addEventListener('pointerdown', event => {
-    const row = event.target.closest('.past-task');
-    if (!row || !event.isPrimary || event.pointerType === 'mouse' || event.target.closest('.task-menu, button, input')) return;
-    swipe = { row, pointerId: event.pointerId, x: event.clientX, y: event.clientY, horizontal: false };
-  });
-
-  pastRoot.addEventListener('pointermove', event => {
-    if (swipe?.pointerId !== event.pointerId) return;
-    const dx = event.clientX - swipe.x;
-    const dy = event.clientY - swipe.y;
-    if (!swipe.horizontal) {
-      if (Math.abs(dy) > 12 && Math.abs(dy) >= Math.abs(dx)) swipe = undefined;
-      else if (Math.abs(dx) > 12 && Math.abs(dx) > Math.abs(dy) * 1.25) {
-        swipe.horizontal = true;
-        swipe.row.setPointerCapture(event.pointerId);
-        closeTaskMenus();
-      }
-    }
-    if (!swipe?.horizontal) return;
-    swipe.row.dataset.swipe = dx < 0 ? 'left' : 'right';
-    swipe.row.toggleAttribute('data-swipe-ready', isSwipeReady(dx, dy));
-  });
-
-  function isSwipeReady(dx, dy) {
-    return Math.abs(dx) >= swipeThreshold && Math.abs(dx) > Math.abs(dy) * 1.25;
-  }
-
-  function endSwipe(event) {
-    if (swipe?.pointerId !== event.pointerId) return;
-    if (event.type === 'lostpointercapture' && event.target !== swipe.row) return;
-    const { row, x, y, horizontal } = swipe;
-    swipe = undefined;
-    delete row.dataset.swipe;
-    row.removeAttribute('data-swipe-ready');
-    if (event.type !== 'pointerup' || !horizontal) return;
-    const dx = event.clientX - x;
-    if (!isSwipeReady(dx, event.clientY - y)) return;
-    const task = checklistTasks.find(item => item.id === row.dataset.rowTask);
-    if (!task || !task.planDate || task.planDate >= localDate(new Date()) || task.done || task.checklistArchived) return;
-    if (dx < 0) setArchived(task, 'task', true);
-    else scheduleToday(task);
-  }
-
-  for (const event of ['pointerup', 'pointercancel', 'lostpointercapture']) {
-    pastRoot.addEventListener(event, endSwipe);
-  }
 
   function closeTaskMenus(except) {
     document.querySelectorAll('.task-menu[open]').forEach(menu => {
@@ -1078,67 +876,14 @@
   document.addEventListener('keydown', event => {
     if (event.key !== 'Escape') return;
     const menu = event.target.closest('.task-menu[open]');
-    const editor = event.target.closest('.tag-editor');
     if (menu) {
       menu.open = false;
       menu.querySelector('summary').focus();
       event.preventDefault();
-    } else if (editor) {
-      const close = editor.querySelector('[data-close-tags]');
-      close.click();
+    } else if (addGoalForm.contains(event.target)) {
+      addGoalToggle.click();
+      addGoalToggle.focus();
       event.preventDefault();
-    }
-  });
-
-  checklistRoot.addEventListener('click', event => {
-    const summary = event.target.closest('.quadrant > summary');
-    if (summary) {
-      event.preventDefault();
-      const group = summary.parentElement;
-      group.open = !group.open;
-      quadrantOpen[group.dataset.quadrant] = group.open;
-      const expanded = group.querySelector('.tag-toggle[aria-expanded="true"]');
-      if (!group.open && expanded) setTagEditorOpen(expanded, false);
-      saveState();
-      return;
-    }
-    const action = event.target.closest('.tag-toggle, [data-close-tags]');
-    if (!action) return;
-    const row = action.closest('.board-task');
-    const button = row.querySelector('.tag-toggle');
-    const expanded = checklistRoot.querySelector('.tag-toggle[aria-expanded="true"]');
-    if (expanded) setTagEditorOpen(expanded, false);
-    const menu = row.querySelector('.task-menu');
-    menu.open = false;
-    if (action === button && button !== expanded) {
-      setTagEditorOpen(button, true);
-      row.querySelector('.tag-editor input:checked').focus({ preventScroll: true });
-    } else {
-      menu.querySelector('summary').focus({ preventScroll: true });
-    }
-  });
-
-  checklistRoot.addEventListener('change', event => {
-    const choice = event.target;
-    if (!choice.matches('input[data-tag-field]')) return;
-    const row = choice.closest('.task');
-    const id = row.querySelector('input[data-task]').dataset.task;
-    const task = checklistTasks.find(item => item.id === id);
-    const field = choice.dataset.tagField;
-    const previousGroup = taskQuadrant(task);
-    if (choice.value) task[field] = choice.value;
-    else delete task[field];
-    if (field === 'importance') syncGoalTaskImportance(task);
-    saveState();
-    if (previousGroup !== taskQuadrant(task)) {
-      renderChecklist();
-      document.getElementById(`tags-${id}`).querySelector(`[data-tag-field="${field}"][value="${choice.value}"]`).focus();
-    } else {
-      row.dataset.importance = task.importance ?? '';
-      const badges = row.querySelector('.task-tags');
-      badges.innerHTML = tagBadges(task);
-      localize(badges);
-      renderToday();
     }
   });
 
@@ -1149,7 +894,7 @@
     const entries = itemType === 'goal' ? goals : checklistTasks;
     const item = entries.find(entry => entry.id === itemId);
     if (!item) return;
-    const archived = itemType === 'goal' ? item.archived : item.checklistArchived;
+    const archived = itemType === 'goal' ? item.archived : isTaskArchived(item);
 
     if (archiveAction === 'archive' && !archived) setArchived(item, itemType, true);
     if (archiveAction === 'restore' && archived) setArchived(item, itemType, false);
@@ -1170,7 +915,11 @@
     pendingDeletion = undefined;
     if (!deletion) return;
     if (deleteDialog.returnValue === 'delete') deleteArchived(deletion.item, deletion.type);
-    else if (!archiveView.hidden && deletion.returnFocus.isConnected) deletion.returnFocus.focus({ preventScroll: true });
+    else if (!archiveView.hidden) {
+      const returnFocus = deletion.returnFocus.isConnected ? deletion.returnFocus
+        : archiveTasksRoot.querySelector(`[data-row-task="${deletion.item.id}"] summary`);
+      returnFocus?.focus({ preventScroll: true });
+    }
   });
 
   addGoalToggle.addEventListener('click', () => {
@@ -1201,17 +950,20 @@
     const title = requireTitle(input);
     if (!title) return;
     const task = makeTask(title);
-    if (form === addTodayTaskForm) task.planDate = localDate(new Date());
+    task.taskPriority = form.elements.importance.value;
+    task.addedAt = Date.now();
     checklistTasks.push(task);
     saveState();
     renderChecklist();
     form.reset();
     input.focus();
-    status.textContent = translate('taskAdded', title);
+    const feedback = form.nextElementSibling;
+    feedback.dataset.i18n = 'taskAdded';
+    feedback.dataset.i18nValue = title;
+    feedback.textContent = translate('taskAdded', title);
   }
 
   addTaskForm.addEventListener('submit', addStandaloneTask);
-  addTodayTaskForm.addEventListener('submit', addStandaloneTask);
 
   goalsRoot.addEventListener('submit', event => {
     event.preventDefault();
@@ -1254,6 +1006,7 @@
     }
     if (task.done) return;
     clearUndo(task);
+    task.addedAt = Date.now();
     checklistTasks.push(task);
     saveState();
     syncPlanButton(task);
@@ -1262,25 +1015,37 @@
     status.textContent = translate('linkedTaskAdded', task.title);
   });
 
+  homeView.addEventListener('change', event => {
+    const select = event.target;
+    if (!select.matches('[data-task-priority]')) return;
+    const task = checklistTasks.find(item => item.id === select.dataset.taskPriority);
+    if (!task || !taskColors.includes(select.value)) return;
+    task.taskPriority = select.value;
+    saveState();
+    renderChecklist();
+  });
+
   document.addEventListener('change', event => {
     const checkbox = event.target;
     if (!checkbox.matches('input[data-task]')) return;
     const id = checkbox.dataset.task;
-    const task = checklistTasks.find(item => item.id === id)
-      ?? goals.flatMap(goal => goal.steps).find(item => item.id === id);
-    task.done = checkbox.checked;
-    saveState();
-    document.querySelectorAll(`input[data-task="${id}"]`).forEach(input => {
-      input.checked = task.done;
-    });
-    syncPlanButton(task);
-    syncTodayButton(task);
-    if (task.planDate === displayedDay) {
-      syncTodayCompletion(task);
-    } else if (task.planDate && task.planDate < displayedDay) {
-      renderToday();
-      if (checkbox.closest('.past-task')) taskViewSwitch.querySelector('[data-task-view="today"]').focus({ preventScroll: true });
+    const linked = checklistTasks.find(item => item.id === id);
+    const task = linked ?? goals.flatMap(goal => goal.steps).find(item => item.id === id);
+    if (!task) return;
+    if (linked && isTaskArchived(task)) {
+      if (homeView.contains(checkbox)) {
+        refreshDueArchive();
+        return;
+      }
+      // Changing the goal subtask must not undo archiving its linked task.
+      task.checklistArchived = true;
     }
+    setTaskDone(task, checkbox.checked);
+    saveState();
+    const goalCheckbox = goalsRoot.querySelector(`input[data-task="${id}"]`);
+    if (goalCheckbox) goalCheckbox.checked = task.done;
+    syncPlanButton(task);
+    renderChecklist();
   });
 
   function renderCountdowns(root = document) {
@@ -1313,30 +1078,18 @@
     renderCountdowns();
   }
 
-  function refreshLocalDay() {
-    if (localDate(new Date()) !== displayedDay) renderChecklist();
-  }
-
   function checkDates() {
-    refreshLocalDay();
+    refreshDueArchive();
     renderCountdowns();
-  }
-
-  function scheduleMidnightCheck() {
-    clearTimeout(midnightTimer);
-    const midnight = new Date();
-    midnight.setHours(24, 0, 0, 0);
-    midnightTimer = setTimeout(() => {
-      checkDates();
-      scheduleMidnightCheck();
-    }, Math.max(1, midnight.getTime() - Date.now()));
   }
 
   globalThis.setupTodoInstallPrompt(window, translate);
 
   addGoalForm.innerHTML = goalFields();
-  const classifiedKeys = Object.keys(quadrants).filter(key => key !== 'unclassified');
-  checklistRoot.innerHTML = `${quadrantGroup('unclassified')}<div class="quadrant-grid">${classifiedKeys.map(quadrantGroup).join('')}</div>`;
+  document.querySelector('#add-task-colors').innerHTML = taskColors.map(color => `<label class="priority-choice" data-color="${color}">
+    <input type="radio" name="importance" value="${color}" ${color === 'white' ? 'checked' : ''}>
+    <span class="priority-dot" aria-hidden="true"></span><span data-i18n="${color}"></span>
+  </label>`).join('');
   renderLanguage();
   goals.filter(goal => !goal.archived).forEach(appendGoal);
   renderChecklist();
@@ -1352,7 +1105,6 @@
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) return;
     checkDates();
-    scheduleMidnightCheck();
     requestStorageRefresh();
   });
   window.addEventListener('focus', () => {
@@ -1360,14 +1112,13 @@
     requestStorageRefresh();
   });
   setInterval(checkDates, 60_000);
-  scheduleMidnightCheck();
   window.addEventListener('hashchange', () => {
     if (deleteDialog.open) deleteDialog.close();
     renderView(true);
   });
 
   async function prepareReload() {
-    const draftFields = document.querySelectorAll('#add-task input, .add-step input, .goal-form input, .goal-form select');
+    const draftFields = document.querySelectorAll('#task-title, .add-step input, .goal-form input, .goal-form select');
     const hasDraft = [...draftFields].some(field => field.matches('select')
       ? !field.selectedOptions[0]?.defaultSelected : field.value !== field.defaultValue || field.validity.badInput);
     if (hasDraft) return 'updateDraft';
