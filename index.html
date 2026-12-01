@@ -125,6 +125,19 @@
       <button type="button" class="text-action" id="show-install-tip" data-i18n="installEntry" hidden>安装应用</button>
     </div>
   </footer>
+  <dialog class="app-dialog" id="edit-task-dialog" aria-labelledby="edit-task-heading">
+    <form method="dialog">
+      <h2 id="edit-task-heading" data-i18n="editTaskHeading">修改待办</h2>
+      <label class="edit-task-field">
+        <span data-i18n="taskTitle">待办内容</span>
+        <input name="title" maxlength="160" required autofocus>
+      </label>
+      <div class="task-actions">
+        <button type="button" class="secondary" data-i18n="cancel" id="cancel-edit-task">取消</button>
+        <button type="submit" value="save" class="primary-action" data-i18n="saveTask">保存</button>
+      </div>
+    </form>
+  </dialog>
   <dialog class="app-dialog" id="delete-dialog" aria-labelledby="delete-heading" aria-describedby="delete-description">
     <form method="dialog">
       <h2 id="delete-heading" data-i18n="deleteHeading"></h2>

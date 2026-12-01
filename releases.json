@@ -1,5 +1,13 @@
 [
   {
+    "version": "1.2.1",
+    "notes": {
+      "zh-CN": "待办只能通过左侧圆环切换完成状态，点击任务文字或行内空白不会误触。三点菜单新增「修改」，只编辑待办文字，保留重要度、添加时间和完成状态。",
+      "ja": "完了状態の切り替えは左側の丸いチェック欄で行います。タスク名や行の余白をタップしても状態は変わりません。三点メニューに「編集」を追加しました。重要度、追加日時、完了状態を保持したままタスク名を変更できます。",
+      "en": "Use the circle on the left to toggle completion. Tapping the task text or empty space in the row no longer changes its status. The three-dot menu now includes Edit, which changes the task name while keeping its importance, time added, and completion status."
+    }
+  },
+  {
     "version": "1.2.0",
     "notes": {
       "zh-CN": "首页改为快速记录清单，长期目标移至独立页面。添加时可选红、紫、黄、蓝、白，默认白色，按颜色从高到低排序，同色内新任务在前。已完成任务收起显示，满 24 小时自动归档，恢复时保留颜色和添加时间。旧未完成待办默认白色，缺少完成时间的旧已完成待办直接归档。安装提示移至页底，设置页可直接检查更新。",

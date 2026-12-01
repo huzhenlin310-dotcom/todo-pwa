@@ -172,7 +172,7 @@ button:disabled {
 .danger-action, .confirm-delete { color: var(--danger); }
 .confirm-delete { background: var(--danger-tint); }
 
-:is(button, summary, .task-check, .view-nav a) { touch-action: manipulation; }
+:is(button, summary, .task-toggle, .view-nav a) { touch-action: manipulation; }
 :is(button, input, textarea, select, summary, .view-nav a) {
   transition: background-color var(--feedback-time) ease-out, border-color var(--feedback-time) ease-out;
 }
@@ -343,22 +343,23 @@ details[open] > summary > .arrow::before { transform: translateY(-2px) rotate(45
   gap: 0 var(--space-1);
 }
 
-.task { padding-inline: var(--space-3) var(--space-2); }
+.task { padding-inline: var(--space-1) var(--space-2); }
 .task + .task { border-block-start: 1px solid var(--line); }
 .steps .task, .goal-body .archive-task { padding-inline: 0; }
 
-.task-check {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--space-2);
-  min-width: 0;
-  min-height: var(--control);
-  padding-block: var(--space-2);
+.task-content { display: flex; align-items: flex-start; min-width: 0; }
+
+.task-toggle {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: var(--control);
+  height: var(--control);
   cursor: pointer;
 }
 
-.task-text { align-self: center; min-width: 0; overflow-wrap: anywhere; }
-.task-check input {
+.task-text { align-self: center; min-width: 0; padding-block: var(--space-2); overflow-wrap: anywhere; }
+.task-toggle input {
   flex: none;
   width: 1.125rem;
   height: 1.125rem;
@@ -369,13 +370,12 @@ details[open] > summary > .arrow::before { transform: translateY(-2px) rotate(45
   appearance: none;
   display: grid;
   place-items: center;
-  margin-block-start: .3125rem;
   border-color: var(--control-line);
   border-radius: 50%;
   cursor: inherit;
 }
-.task-check input:checked { border-color: var(--accent); background: var(--accent); }
-.task-check input:checked::before {
+.task-toggle input:checked { border-color: var(--accent); background: var(--accent); }
+.task-toggle input:checked::before {
   content: "";
   width: .5625rem;
   height: .3125rem;
@@ -384,7 +384,7 @@ details[open] > summary > .arrow::before { transform: translateY(-2px) rotate(45
   transform: translateY(-1px) rotate(-45deg);
 }
 
-.task-check:has(input:checked) .task-title { color: var(--muted); text-decoration: line-through; }
+.task-content:has(input:checked) .task-title { color: var(--muted); text-decoration: line-through; }
 .task-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: var(--space-2); }
 .row-actions { display: flex; align-items: center; }
 .task button { padding-inline: var(--space-2); font-size: var(--caption); }
@@ -458,7 +458,7 @@ details[open] > summary > .arrow::before { transform: translateY(-2px) rotate(45
 .archive-section + .archive-section, .settings-section + .settings-section { margin-block-start: var(--space-5); }
 .archive-section > h2 { margin-block-end: var(--space-3); }
 .archive-note { margin-block: var(--space-2) var(--space-3); white-space: pre-wrap; overflow-wrap: anywhere; }
-.archive-task .task-check { cursor: default; }
+.archive-task .task-toggle { cursor: default; }
 .archive-task input { opacity: .65; }
 .archive-goal-actions { margin-block-start: var(--space-2); }
 
@@ -561,6 +561,7 @@ details[open] > summary > .arrow::before { transform: translateY(-2px) rotate(45
 .app-dialog::backdrop { background: rgb(29 29 31 / .38); }
 .app-dialog p { margin-block: var(--space-2) var(--space-3); color: var(--muted); overflow-wrap: anywhere; }
 .app-dialog .task-actions { margin-block-start: var(--space-4); }
+.edit-task-field { display: grid; gap: var(--space-1); margin-block-start: var(--space-3); font-size: var(--small); }
 
 .visually-hidden {
   position: absolute;
@@ -617,8 +618,8 @@ button:is(.danger-action, .confirm-delete):active { background-color: var(--dang
 }
 
 @media (forced-colors: active) {
-  .task-check input { appearance: auto; }
-  .task-check input:checked::before { content: none; }
+  .task-toggle input { appearance: auto; }
+  .task-toggle input:checked::before { content: none; }
   .view-nav a[aria-current="page"], .priority-choice:has(input:checked) {
     outline: 1px solid Highlight;
     outline-offset: -1px;

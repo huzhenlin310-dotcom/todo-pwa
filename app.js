@@ -25,6 +25,9 @@
   const release = JSON.parse(document.querySelector('#app-release').textContent);
   const archiveGoalsRoot = document.querySelector('#archived-goals');
   const archiveTasksRoot = document.querySelector('#archived-tasks');
+  const editTaskDialog = document.querySelector('#edit-task-dialog');
+  const editTaskForm = editTaskDialog.querySelector('form');
+  const editTaskInput = editTaskForm.elements.title;
   const deleteDialog = document.querySelector('#delete-dialog');
   const deleteDescription = document.querySelector('#delete-description');
   const importDialog = document.querySelector('#import-dialog');
@@ -40,6 +43,8 @@
       taskImportance: '重要度', taskImportanceFor: '「{value}」的重要度',
       red: '红', purple: '紫', yellow: '黄', blue: '蓝', white: '白', undo: '撤销',
       moreTaskActions: '「{value}」的更多操作',
+      editTask: '修改', editTaskHeading: '修改待办', taskTitle: '待办内容', saveTask: '保存',
+      taskEdited: '已修改「{value}」',
       add: '添加', taskPrompt: '要做什么？',
       goalTitle: '目标名称', deadline: '截止日期（选填）', clearDeadline: '清除日期', priority: '优先级', priorityValue: '优先级 {value}',
       addGoal: '添加目标', saveGoal: '保存目标', editGoal: '编辑目标信息',
@@ -90,6 +95,8 @@
       taskImportance: '重要度', taskImportanceFor: '「{value}」の重要度',
       red: '赤', purple: '紫', yellow: '黄', blue: '青', white: '白', undo: '元に戻す',
       moreTaskActions: '「{value}」のその他の操作',
+      editTask: '編集', editTaskHeading: 'タスクを編集', taskTitle: 'タスク名', saveTask: '保存',
+      taskEdited: '「{value}」を更新しました',
       add: '追加', taskPrompt: '何をしますか？',
       goalTitle: '目標名', deadline: '期限（任意）', clearDeadline: '期限をクリア', priority: '優先度', priorityValue: '優先度 {value}',
       addGoal: '目標を追加', saveGoal: '目標を保存', editGoal: '目標を編集',
@@ -142,6 +149,8 @@
       taskImportance: 'Importance', taskImportanceFor: 'Importance of “{value}”',
       red: 'Red', purple: 'Purple', yellow: 'Yellow', blue: 'Blue', white: 'White', undo: 'Undo',
       moreTaskActions: 'More actions for “{value}”',
+      editTask: 'Edit', editTaskHeading: 'Edit task', taskTitle: 'Task name', saveTask: 'Save',
+      taskEdited: 'Updated “{value}”',
       add: 'Add', taskPrompt: 'What do you need to do?',
       goalTitle: 'Goal name', deadline: 'Due date (optional)', clearDeadline: 'Clear due date', priority: 'Priority', priorityValue: 'Priority {value}',
       addGoal: 'Add goal', saveGoal: 'Save goal', editGoal: 'Edit goal',
@@ -206,6 +215,7 @@
   let undoTimer;
   let savedNoticeTimer;
   let pendingDeletion;
+  let editingTask;
 
   function translate(key, value = '') {
     return messages[locale][key].replace('{value}', () => value);
@@ -292,7 +302,7 @@
 
   function refreshSavedState() {
     if (!refreshPending || saveInProgress || pendingSnapshot !== baseline || importing || importDialog.open ||
-        pendingUndo || deleteDialog.open || document.hidden) return;
+        pendingUndo || editTaskDialog.open || deleteDialog.open || document.hidden) return;
     const active = document.activeElement;
     if ([goalsRoot, checklistRoot, completedRoot, archiveGoalsRoot, archiveTasksRoot]
       .some(container => container.contains(active))) return;
@@ -437,11 +447,18 @@
       data-i18n-value="${escapeText(item.title)}"></button>`;
   }
 
-  function taskDetails(task, origin) {
-    return `<span class="task-text">
-      <span class="task-title">${escapeText(task.title)}</span>
-      ${origin ? `<span class="source" data-i18n="source" data-i18n-value="${escapeText(origin.title)}"></span>` : ''}
-    </span>`;
+  function taskContent(task, origin, archived = false) {
+    const title = escapeText(task.title);
+    return `<div class="task-content">
+      <label class="task-toggle">
+        <input type="checkbox" aria-label="${title}" ${task.done ? 'checked' : ''}
+          ${archived ? 'disabled' : `data-task="${task.id}"`}>
+      </label>
+      <span class="task-text">
+        <span class="task-title">${title}</span>
+        ${origin ? `<span class="source" data-i18n="source" data-i18n-value="${escapeText(origin.title)}"></span>` : ''}
+      </span>
+    </div>`;
   }
 
   function taskMenu(task, actions) {
@@ -457,12 +474,10 @@
     const actions = inGoal
       ? `<button type="button" class="secondary" data-plan="${task.id}" data-i18n="${planMessage(task, inChecklist)}"
         ${!inChecklist && task.done ? 'disabled' : ''}></button>`
-      : `<div class="row-actions">${taskPriorityControl(task)}${taskMenu(task, archiveButton('archive', 'task', task))}</div>`;
+      : `<div class="row-actions">${taskPriorityControl(task)}${taskMenu(task,
+        `<button type="button" data-edit-task="${task.id}" data-i18n="editTask"></button>${archiveButton('archive', 'task', task)}`)}</div>`;
     return `<li class="task ${inGoal ? 'goal-task' : 'checklist-task'}" data-row-task="${task.id}">
-      <label class="task-check">
-        <input type="checkbox" data-task="${task.id}" ${task.done ? 'checked' : ''}>
-        ${taskDetails(task, origin)}
-      </label>
+      ${taskContent(task, origin)}
       ${actions}
     </li>`;
   }
@@ -642,9 +657,7 @@
       ${taskMenu(task, archiveButton('restore', 'task', task) + archiveButton('delete', 'task', task))}
     </div>`;
     return `<li class="task archive-task" data-row-task="${task.id}">
-      <label class="task-check"><input type="checkbox" ${task.done ? 'checked' : ''} disabled>
-        ${taskDetails(task, origin)}
-      </label>
+      ${taskContent(task, origin, true)}
       ${actions}
     </li>`;
   }
@@ -887,6 +900,44 @@
     }
   });
 
+  homeView.addEventListener('click', event => {
+    const button = event.target.closest('[data-edit-task]');
+    if (!button || editTaskDialog.open) return;
+    const task = checklistTasks.find(item => item.id === button.dataset.editTask);
+    if (!task) return;
+    editingTask = task;
+    editTaskInput.setCustomValidity('');
+    editTaskInput.value = task.title;
+    button.closest('.task-menu').open = false;
+    editTaskDialog.showModal();
+    editTaskInput.select();
+  });
+
+  document.querySelector('#cancel-edit-task').addEventListener('click', () => editTaskDialog.close());
+
+  editTaskForm.addEventListener('submit', event => {
+    event.preventDefault();
+    const title = requireTitle(editTaskInput);
+    if (!title || !editingTask) return;
+    if (title !== editingTask.title) {
+      editingTask.title = title;
+      saveState();
+      renderChecklist();
+      const card = goalsRoot.querySelector(`[data-goal="${editingTask.goalId}"]`);
+      if (card) renderSteps(goals.find(goal => goal.id === editingTask.goalId), card);
+      status.textContent = translate('taskEdited', title);
+    }
+    editTaskDialog.close();
+  });
+
+  editTaskDialog.addEventListener('close', () => {
+    const task = editingTask;
+    editingTask = undefined;
+    if (!task || homeView.hidden) return;
+    const trigger = homeView.querySelector(`[data-row-task="${task.id}"] .task-menu > summary`);
+    (trigger?.getClientRects().length ? trigger : addTaskForm.elements.title).focus({ preventScroll: true });
+  });
+
   document.addEventListener('click', event => {
     const button = event.target.closest('[data-archive-action]');
     if (!button) return;
@@ -1114,6 +1165,7 @@
   setInterval(checkDates, 60_000);
   window.addEventListener('hashchange', () => {
     if (deleteDialog.open) deleteDialog.close();
+    if (editTaskDialog.open) editTaskDialog.close();
     renderView(true);
   });
 
