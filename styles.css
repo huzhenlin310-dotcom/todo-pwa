@@ -31,6 +31,8 @@
   --small: .875rem;
   --caption: .8125rem;
   --feedback-time: 160ms;
+  --entrance-time: 220ms;
+  --entrance-ease: cubic-bezier(.16, 1, .3, 1);
   --overlay-shadow: 0 8px 24px rgb(25 25 32 / .12);
   font: 100%/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui,
     "Hiragino Sans", "PingFang SC", "Microsoft YaHei", sans-serif;
@@ -719,6 +721,50 @@ details[open] > summary > .arrow::before { transform: translateY(-2px) rotate(45
 :is(button, summary, .view-nav a):active { background-color: var(--pressed); }
 :is(button.primary-action, button[type="submit"]:not(.secondary, .confirm-delete)):active { background-color: var(--accent-pressed); }
 button:is(.danger-action, .confirm-delete):active { background-color: var(--danger-pressed); }
+
+@media (prefers-reduced-motion: no-preference) {
+  .app-view:not([hidden]),
+  #add-goal:not([hidden]),
+  details[open] > :is(.goal-body, .completed-hint, #completed-tasks),
+  .undo-notice:not([hidden]) {
+    animation: reveal-up var(--entrance-time) var(--entrance-ease);
+  }
+
+  .task-arrived { animation: task-arrival var(--entrance-time) var(--entrance-ease); }
+  .task-arrived .task-toggle input:checked { animation: feedback-pop var(--entrance-time) ease-out; }
+  .completed-count > span {
+    display: inline-block;
+    animation: feedback-pop var(--entrance-time) ease-out;
+  }
+
+  .app-dialog[open] { animation: reveal-overlay var(--entrance-time) var(--entrance-ease); }
+  .app-dialog[open]::backdrop { animation: reveal-backdrop var(--feedback-time) ease-out; }
+  .task-menu[open] > .task-menu-panel { animation: reveal-overlay var(--feedback-time) var(--entrance-ease); }
+
+  .quick-add > button { transition: scale var(--feedback-time) var(--entrance-ease), background-color var(--feedback-time) ease-out; }
+  .quick-add > button:active { scale: .97; }
+}
+
+@keyframes reveal-up {
+  from { opacity: .65; translate: 0 .375rem; }
+}
+
+@keyframes task-arrival {
+  from { opacity: .7; translate: 0 .375rem; background-color: var(--accent-tint); }
+}
+
+@keyframes feedback-pop {
+  0% { scale: .82; }
+  55% { scale: 1.13; }
+}
+
+@keyframes reveal-overlay {
+  from { opacity: .65; scale: .97; }
+}
+
+@keyframes reveal-backdrop {
+  from { opacity: 0; }
+}
 
 @media (prefers-reduced-motion: reduce) {
   :root { --feedback-time: 0ms; }

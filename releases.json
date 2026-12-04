@@ -1,5 +1,13 @@
 [
   {
+    "version": "1.5.0",
+    "notes": {
+      "zh-CN": "新增待办、取消完成或撤销归档时，对应待办会淡入上滑。勾选完成时计数轻弹，若「已完成」列表已展开，勾选图标也会轻弹。切换页面、展开内容、打开菜单或对话框都有短暂过渡，快速添加按钮增加按压反馈。开启系统的减少动态效果设置时，这些动效会停用。",
+      "ja": "タスクを追加したとき、完了を取り消したとき、アーカイブを取り消したときに、該当するタスクが少し上に動きながら現れます。完了時には件数が軽く弾み、完了一覧が開いていればチェックマークにも動きが付きます。画面の切り替えや内容の展開、メニューやダイアログの表示にも短いアニメーションを加え、タスクの追加ボタンには押したときの反応を付けました。システムの動きを減らす設定をオンにすると、これらのアニメーションは無効になります。",
+      "en": "Tasks slide gently into view when added, marked incomplete, or restored by undoing an archive. The completed count gives a small bounce, and the check mark also animates when the completed list is open. Page changes, expanding sections, menus, and dialogs have short entrance transitions, and the quick-add button responds visually when pressed. These animations are disabled when your system is set to reduce motion."
+    }
+  },
+  {
     "version": "1.4.0",
     "notes": {
       "zh-CN": "「已归档」和「设置」之间新增「其他」，可从这里打开「想法种子」。想法支持多行记录、编辑和删除，并显示创建日期。成长状态可随时在种子、幼苗、成年向日葵和枯萎之间切换。重要度沿用待办的红、紫、黄、蓝、白五色，默认白色，按颜色排序，同色内最新创建的在前。想法可离线记录，也会随备份导入和导出。",

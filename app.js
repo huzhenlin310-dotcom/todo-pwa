@@ -10,6 +10,7 @@
   const completedSection = document.querySelector('#completed-section');
   const completedRoot = document.querySelector('#completed-tasks');
   const completedToggle = document.querySelector('#completed-toggle');
+  const completedCount = document.querySelector('#completed-count');
   const undoNotice = document.querySelector('#undo-notice');
   const undoMessage = document.querySelector('#undo-message');
   const addGoalForm = document.querySelector('#add-goal');
@@ -587,7 +588,7 @@
     return card;
   }
 
-  function renderChecklist() {
+  function renderChecklist(feedbackTask) {
     const now = Date.now();
     const pending = [];
     const completed = [];
@@ -614,9 +615,24 @@
     localize(checklistRoot);
     localize(completedRoot);
     document.querySelector('#no-tasks').hidden = pending.length > 0;
-    document.querySelector('#completed-count').textContent = new Intl.NumberFormat(locale).format(completed.length);
+    const count = new Intl.NumberFormat(locale).format(completed.length);
+    const showFeedback = feedbackTask && !homeView.hidden;
+    if (completedCount.textContent !== count) {
+      if (showFeedback && completed.length) {
+        const value = document.createElement('span');
+        value.textContent = count;
+        completedCount.replaceChildren(value);
+      } else {
+        completedCount.textContent = count;
+      }
+    }
     completedSection.hidden = completed.length === 0;
     if (completedSection.hidden) completedSection.open = false;
+
+    if (showFeedback && (!feedbackTask.done || completedSection.open)) {
+      const targetList = feedbackTask.done ? completedRoot : checklistRoot;
+      targetList.querySelector(`[data-row-task="${feedbackTask.id}"]`)?.classList.add('task-arrived');
+    }
 
     if (row) {
       const sameRow = list.querySelector(`[data-row-task="${row.dataset.rowTask}"] ${selector}`);
@@ -905,7 +921,7 @@
       const checkbox = goalsRoot.querySelector(`input[data-task="${item.id}"]`);
       if (checkbox) checkbox.checked = item.done;
       syncPlanButton(item);
-      renderChecklist();
+      renderChecklist(archived ? undefined : item);
     }
 
     if (!archiveView.hidden) renderArchive();
@@ -1220,7 +1236,7 @@
     task.addedAt = Date.now();
     checklistTasks.push(task);
     saveState();
-    renderChecklist();
+    renderChecklist(task);
     form.reset();
     input.focus();
     const feedback = form.nextElementSibling;
@@ -1311,7 +1327,7 @@
     const goalCheckbox = goalsRoot.querySelector(`input[data-task="${id}"]`);
     if (goalCheckbox) goalCheckbox.checked = task.done;
     syncPlanButton(task);
-    renderChecklist();
+    renderChecklist(homeView.contains(checkbox) ? task : undefined);
   });
 
   function renderCountdowns(root = document) {

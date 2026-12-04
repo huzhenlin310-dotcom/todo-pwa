@@ -34,7 +34,7 @@
       </select>
     </div>
   </header>
-  <div id="home-view" class="workspace-view">
+  <div id="home-view" class="app-view">
     <h1 class="page-heading" id="checklist-heading" tabindex="-1" data-i18n="pageTitle">待办</h1>
     <form id="add-task" class="add-row quick-add">
       <label class="visually-hidden" for="task-title" data-i18n="taskPrompt">要做什么？</label>
@@ -58,7 +58,7 @@
       <ul id="completed-tasks" data-i18n-label="completedTasks"></ul>
     </details>
   </div>
-  <div id="goals-view" class="workspace-view" hidden>
+  <div id="goals-view" class="app-view" hidden>
     <section class="goals" aria-labelledby="goals-heading">
       <header class="section-head page-heading-row">
         <h1 class="page-heading" id="goals-heading" tabindex="-1" data-i18n="goalsHeading">长期目标</h1>
@@ -71,7 +71,7 @@
       <p class="empty-state" id="no-goals" data-i18n="emptyGoals"></p>
     </section>
   </div>
-  <div id="archive-view" hidden>
+  <div id="archive-view" class="app-view" hidden>
     <h1 class="page-heading" id="archive-heading" tabindex="-1" data-i18n="archiveHeading">已归档</h1>
     <section class="goals archive-section" aria-labelledby="archived-goals-heading">
       <h2 id="archived-goals-heading" tabindex="-1" data-i18n="goalsHeading">长期目标</h2>
@@ -84,11 +84,11 @@
       <p class="empty-state" id="no-archived-tasks" data-i18n="emptyArchiveTasks"></p>
     </section>
   </div>
-  <div id="other-view" hidden>
+  <div id="other-view" class="app-view" hidden>
     <h1 class="page-heading" tabindex="-1" data-i18n="otherHeading">其他</h1>
     <a href="#idea-seeds" class="page-link secondary" data-i18n="ideaSeedsHeading">想法种子</a>
   </div>
-  <div id="idea-seeds-view" hidden>
+  <div id="idea-seeds-view" class="app-view" hidden>
     <header class="section-head page-heading-row">
       <h1 class="page-heading" id="idea-seeds-heading" tabindex="-1" data-i18n="ideaSeedsHeading">想法种子</h1>
       <a href="#other" class="page-link secondary" data-i18n="backToOther">返回其他</a>
@@ -107,7 +107,7 @@
     <ul id="idea-list" class="grouped-list" aria-labelledby="idea-seeds-heading" role="list"></ul>
     <p id="no-ideas" class="empty-state" data-i18n="emptyIdeas">还没有想法种子。</p>
   </div>
-  <div id="settings-view" hidden>
+  <div id="settings-view" class="app-view" hidden>
     <h1 class="page-heading" id="settings-heading" tabindex="-1" data-i18n="settingsHeading">设置</h1>
     <div class="settings-section">
       <button type="button" class="secondary" id="view-statistics" data-i18n="viewStatistics">查看统计</button>
@@ -129,7 +129,7 @@
       <ol class="release-list grouped-list" id="release-history"></ol>
     </section>
   </div>
-  <div id="statistics-view" hidden>
+  <div id="statistics-view" class="app-view" hidden>
     <header class="section-head page-heading-row">
       <h1 class="page-heading" tabindex="-1" data-i18n="statisticsHeading">待办统计</h1>
       <button type="button" class="secondary" id="statistics-back" data-i18n="backToSettings">返回设置</button>
