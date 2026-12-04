@@ -1,7 +1,7 @@
 const assert = require('node:assert/strict');
 const { test } = require('node:test');
 const { storageKey, makeGoal, makeTask, exampleSnapshot, snapshotOf, parseSnapshot, openSnapshot,
-  createStore, StorageChangedError } = require('../task-store.js');
+  createStore, StorageChangedError, taskStatistics } = require('../task-store.js');
 
 const oldSnapshot = {
   version: 1,
@@ -14,6 +14,48 @@ const oldSnapshot = {
   standaloneTasks: [{ id: 'task-4', title: '独立待办', goalId: null, done: true, importance: 'yes' }],
   todayTaskIds: ['task-2', 'task-4']
 };
+
+test('counts recent completions by local day across the board and goals, including archived records', () => {
+  const now = new Date(2026, 11, 3, 12);
+  const state = openSnapshot(oldSnapshot);
+  const [linked, goalOnly] = state.goals[0].steps;
+  Object.assign(linked, { done: true, completedAt: +new Date(2026, 11, 3, 0, 1) });
+  Object.assign(goalOnly, { done: true, completedAt: +new Date(2026, 10, 27), checklistArchived: true });
+  state.goals.push({ archived: true, steps: [{ done: true, completedAt: +new Date(2026, 11, 2, 23, 59) }] });
+  state.checklistTasks.push(
+    { goalId: null, done: true, completedAt: +new Date(2026, 10, 26, 23, 59) },
+    { goalId: null, done: true, completedAt: +new Date(2026, 11, 3, 13) }
+  );
+
+  const stats = taskStatistics(state, now);
+  assert.equal(stats.completed, 3);
+  assert.equal(stats.missingCompletionDates, true);
+  assert.deepEqual(stats.days.map(({ date, completed }) => [date, completed]), [
+    ['2026-11-27', 1], ['2026-11-28', 0], ['2026-11-29', 0], ['2026-11-30', 0],
+    ['2026-12-01', 0], ['2026-12-02', 1], ['2026-12-03', 1]
+  ]);
+  assert.deepEqual(stats.goalProgress, [{ title: '旧目标', completed: 2, total: 2 }]);
+});
+
+test('counts active board tasks and reports goal progress even for steps off the board', () => {
+  const state = openSnapshot(oldSnapshot);
+  state.goals[0].steps[1].taskPriority = 'red';
+  state.goals.push({ title: '新目标', steps: [] });
+  state.checklistTasks.push(
+    { goalId: null, done: false, taskPriority: 'red' },
+    { goalId: null, done: false, taskPriority: 'red', checklistArchived: true },
+    { goalId: null, done: false }
+  );
+
+  const stats = taskStatistics(state, new Date(2026, 11, 3));
+  assert.equal(stats.pending, 3);
+  assert.equal(stats.redPending, 1);
+  assert.equal(stats.completed, 0);
+  assert.deepEqual(stats.goalProgress, [
+    { title: '旧目标', completed: 0, total: 2 },
+    { title: '新目标', completed: 0, total: 0 }
+  ]);
+});
 
 function memory(initial = oldSnapshot) {
   const data = new Map([[storageKey, JSON.stringify(initial)]]);

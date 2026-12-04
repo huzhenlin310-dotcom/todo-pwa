@@ -85,6 +85,9 @@
   </div>
   <div id="settings-view" hidden>
     <h1 class="page-heading" id="settings-heading" tabindex="-1" data-i18n="settingsHeading">设置</h1>
+    <div class="settings-section">
+      <button type="button" class="secondary" id="view-statistics" data-i18n="viewStatistics">查看统计</button>
+    </div>
     <section class="settings-section" aria-labelledby="update-heading">
       <h2 id="update-heading" data-i18n="updatesHeading">检查更新</h2>
       <p class="settings-detail" data-i18n="updateSchedule">应用打开时，每 24 小时自动检查一次。</p>
@@ -100,6 +103,27 @@
         <p class="settings-detail" id="current-version"></p>
       </header>
       <ol class="release-list grouped-list" id="release-history"></ol>
+    </section>
+  </div>
+  <div id="statistics-view" hidden>
+    <header class="section-head page-heading-row">
+      <h1 class="page-heading" tabindex="-1" data-i18n="statisticsHeading">待办统计</h1>
+      <button type="button" class="secondary" id="statistics-back" data-i18n="backToSettings">返回设置</button>
+    </header>
+    <dl class="statistics-overview">
+      <div><dt data-i18n="recentlyCompleted">近 7 天完成</dt><dd id="statistics-completed"></dd></div>
+      <div><dt data-i18n="boardPending">日常待办未完成</dt><dd id="statistics-pending"></dd></div>
+      <div><dt data-i18n="redPending">其中红色待办</dt><dd id="statistics-red-pending"></dd></div>
+    </dl>
+    <section class="statistics-section" aria-labelledby="statistics-trend-heading">
+      <h2 id="statistics-trend-heading" data-i18n="completionTrend">每日完成量</h2>
+      <ol class="statistics-chart grouped-list" id="statistics-chart" role="list" aria-labelledby="statistics-trend-heading"></ol>
+      <p class="statistics-note" id="statistics-date-note" data-i18n="missingCompletionDates" hidden></p>
+    </section>
+    <section class="statistics-section" aria-labelledby="statistics-goals-heading">
+      <h2 id="statistics-goals-heading" data-i18n="goalProgress">长期目标进度</h2>
+      <ul class="statistics-goals grouped-list" id="statistics-goals" role="list"></ul>
+      <p class="empty-state" id="statistics-no-goals" data-i18n="emptyGoals" hidden></p>
     </section>
   </div>
   <footer class="app-footer">

@@ -1,6 +1,6 @@
 (() => {
   const { storageKey, priorities, taskColors, localDate, makeTask, makeGoal, exampleSnapshot,
-    taskColor, orderedChecklist, taskArchiveAt, isTaskArchived, setTaskDone, restoreTask,
+    taskColor, orderedChecklist, taskArchiveAt, isTaskArchived, setTaskDone, restoreTask, taskStatistics,
     snapshotOf, parseSnapshot, openSnapshot, createStore, StorageChangedError } = globalThis.todoTaskStore;
   const webPage = /^https?:$/.test(location.protocol);
   const store = createStore(() => localStorage, webPage ? navigator.locks : undefined);
@@ -22,6 +22,7 @@
   const goalsView = document.querySelector('#goals-view');
   const archiveView = document.querySelector('#archive-view');
   const settingsView = document.querySelector('#settings-view');
+  const statisticsView = document.querySelector('#statistics-view');
   const release = JSON.parse(document.querySelector('#app-release').textContent);
   const archiveGoalsRoot = document.querySelector('#archived-goals');
   const archiveTasksRoot = document.querySelector('#archived-tasks');
@@ -57,6 +58,11 @@
       linkedTaskAdded: '已将「{value}」加入日常待办', linkedTaskRemoved: '已将「{value}」移出日常待办',
       navigation: '页面导航', home: '待办', archiveHeading: '已归档', archive: '归档', restore: '取消归档',
       settingsHeading: '设置', historyHeading: '版本更新历史', currentVersion: '当前版本 {value}',
+      viewStatistics: '查看统计', statisticsHeading: '待办统计', backToSettings: '返回设置',
+      recentlyCompleted: '近 7 天完成', boardPending: '日常待办未完成', redPending: '其中红色待办',
+      completionTrend: '每日完成量', goalProgress: '长期目标进度',
+      goalProgressCount: '已完成 {value} 项', noGoalSteps: '还没有子待办',
+      missingCompletionDates: '部分旧待办缺少完成日期，未计入每日完成量。',
       releaseHistoryUnavailable: '版本历史随发布版本提供。',
       updatesHeading: '检查更新', checkUpdates: '检查更新', updateSchedule: '应用打开时，每 24 小时自动检查一次。',
       checkingUpdates: '正在检查更新…', upToDate: '已是最新版本（{value}）。',
@@ -110,6 +116,11 @@
       linkedTaskRemoved: '「{value}」をやることリストから外しました',
       navigation: 'ページナビゲーション', home: 'やること', archiveHeading: 'アーカイブ', archive: 'アーカイブ', restore: '元に戻す',
       settingsHeading: '設定', historyHeading: '更新履歴', currentVersion: '現在のバージョン {value}',
+      viewStatistics: '統計を見る', statisticsHeading: 'タスク統計', backToSettings: '設定に戻る',
+      recentlyCompleted: '過去7日間の完了', boardPending: 'リストの未完了', redPending: 'うち赤のタスク',
+      completionTrend: '日別の完了数', goalProgress: '長期目標の進捗',
+      goalProgressCount: '{value} 件完了', noGoalSteps: 'サブタスクはまだありません',
+      missingCompletionDates: '完了日が記録されていない古いタスクは、日別の完了数から除いています。',
       releaseHistoryUnavailable: '更新履歴はリリース版で確認できます。',
       updatesHeading: '更新の確認', checkUpdates: '更新を確認', updateSchedule: 'アプリを開いている間は、24時間ごとに更新を自動確認します。',
       checkingUpdates: '更新を確認しています…', upToDate: '最新バージョン（{value}）を使用しています。',
@@ -163,6 +174,11 @@
       linkedTaskAdded: 'Added “{value}” to tasks', linkedTaskRemoved: 'Removed “{value}” from tasks',
       navigation: 'Page navigation', home: 'Tasks', archiveHeading: 'Archived', archive: 'Archive', restore: 'Restore',
       settingsHeading: 'Settings', historyHeading: 'Release history', currentVersion: 'Current version {value}',
+      viewStatistics: 'View statistics', statisticsHeading: 'Task statistics', backToSettings: 'Back to settings',
+      recentlyCompleted: 'Done in 7 days', boardPending: 'Open tasks', redPending: 'Red open tasks',
+      completionTrend: 'Tasks completed per day', goalProgress: 'Long-term goal progress',
+      goalProgressCount: '{value} complete', noGoalSteps: 'No subtasks yet',
+      missingCompletionDates: 'Older tasks without a completion date are excluded from daily counts.',
       releaseHistoryUnavailable: 'Release history is available in published builds.',
       updatesHeading: 'Updates', checkUpdates: 'Check for updates', updateSchedule: 'Checks automatically every 24 hours while the app is open.',
       checkingUpdates: 'Checking for updates…', upToDate: 'You’re on the latest version ({value}).',
@@ -216,6 +232,7 @@
   let savedNoticeTimer;
   let pendingDeletion;
   let editingTask;
+  let statisticsDate;
 
   function translate(key, value = '') {
     return messages[locale][key].replace('{value}', () => value);
@@ -700,19 +717,58 @@
     renderCountdowns(archiveGoalsRoot);
   }
 
+  function renderStatistics(now = new Date()) {
+    const { days, completed, pending, redPending, missingCompletionDates, goalProgress } =
+      taskStatistics({ goals, checklistTasks }, now);
+    statisticsDate = days.at(-1).date;
+    const number = new Intl.NumberFormat(locale);
+    const dayLabel = new Intl.DateTimeFormat(locale, { month: 'numeric', day: 'numeric', timeZone: 'UTC' });
+    document.querySelector('#statistics-completed').textContent = number.format(completed);
+    document.querySelector('#statistics-pending').textContent = number.format(pending);
+    const redCount = document.querySelector('#statistics-red-pending');
+    redCount.textContent = number.format(redPending);
+    redCount.toggleAttribute('data-has-red', redPending > 0);
+
+    const peak = Math.max(1, ...days.map(day => day.completed));
+    document.querySelector('#statistics-chart').innerHTML = days.map(({ date, completed: count }) => `
+      <li>
+        <time datetime="${date}">${dayLabel.format(new Date(date))}</time>
+        <span class="statistics-chart-count">${number.format(count)}</span>
+        <span class="statistics-chart-track" aria-hidden="true">
+          <span style="block-size: ${count / peak * 100}%"></span>
+        </span>
+      </li>`).join('');
+    document.querySelector('#statistics-date-note').hidden = !missingCompletionDates;
+
+    document.querySelector('#statistics-goals').innerHTML = goalProgress.map(({ title, completed: count, total }, index) => {
+      const titleId = `statistics-goal-${index}`;
+      const summary = total ? translate('goalProgressCount', `${number.format(count)} / ${number.format(total)}`)
+        : translate('noGoalSteps');
+      return `<li>
+        <div class="statistics-goal-header">
+          <h3 id="${titleId}">${escapeText(title)}</h3>
+          <span>${escapeText(summary)}</span>
+        </div>
+        ${total ? `<progress aria-labelledby="${titleId}" max="${total}" value="${count}"></progress>` : ''}
+      </li>`;
+    }).join('');
+    document.querySelector('#statistics-no-goals').hidden = goalProgress.length > 0;
+  }
+
   function renderView(focusHeading = false) {
     const page = currentPage();
-    const views = { home: homeView, goals: goalsView, archive: archiveView, settings: settingsView };
+    const views = { home: homeView, goals: goalsView, archive: archiveView, settings: settingsView, statistics: statisticsView };
     for (const [name, view] of Object.entries(views)) {
       const active = name === page;
       view.hidden = !active;
       const link = document.querySelector(`#${name}-link`);
-      if (active) link.setAttribute('aria-current', 'page');
-      else link.removeAttribute('aria-current');
+      if (active) link?.setAttribute('aria-current', 'page');
+      else link?.removeAttribute('aria-current');
     }
     renderPageTitle();
     if (page === 'archive') renderArchive();
     if (page === 'goals') checklistTasks.forEach(syncPlanButton);
+    if (page === 'statistics') renderStatistics();
     if (focusHeading) {
       window.scrollTo(0, 0);
       views[page].querySelector('h1').focus({ preventScroll: true });
@@ -721,11 +777,12 @@
 
   function currentPage() {
     const page = location.hash.slice(1);
-    return ['goals', 'archive', 'settings'].includes(page) ? page : 'home';
+    return ['goals', 'archive', 'settings', 'statistics'].includes(page) ? page : 'home';
   }
 
   function renderPageTitle() {
-    const titles = { home: 'pageTitle', goals: 'goalsHeading', archive: 'archiveHeading', settings: 'settingsHeading' };
+    const titles = { home: 'pageTitle', goals: 'goalsHeading', archive: 'archiveHeading', settings: 'settingsHeading',
+      statistics: 'statisticsHeading' };
     document.title = translate(titles[currentPage()]);
   }
 
@@ -760,6 +817,7 @@
     const action = pendingUndo;
     clearUndo();
     action?.restore();
+    if (!statisticsView.hidden) renderStatistics();
   });
 
   undoNotice.addEventListener('focusout', () => {
@@ -862,8 +920,12 @@
     locale = languagePicker.value;
     renderLanguage();
     renderChecklist();
+    if (!statisticsView.hidden) renderStatistics();
     saveState();
   });
+
+  document.querySelector('#view-statistics').addEventListener('click', () => { location.hash = 'statistics'; });
+  document.querySelector('#statistics-back').addEventListener('click', () => { location.hash = 'settings'; });
 
   function closeTaskMenus(except) {
     document.querySelectorAll('.task-menu[open]').forEach(menu => {
@@ -1132,6 +1194,8 @@
   function checkDates() {
     refreshDueArchive();
     renderCountdowns();
+    const now = new Date();
+    if (!statisticsView.hidden && statisticsDate !== localDate(now)) renderStatistics(now);
   }
 
   globalThis.setupTodoInstallPrompt(window, translate);

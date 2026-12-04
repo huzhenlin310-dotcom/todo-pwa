@@ -59,6 +59,50 @@
     setTaskDone(task, false);
   }
 
+  function taskStatistics({ goals, checklistTasks }, now = new Date()) {
+    const days = Array.from({ length: 7 }, (_, index) => ({ date: localDate(now, index - 6), completed: 0 }));
+    const byDate = new Map(days.map(day => [day.date, day]));
+    let completed = 0;
+    let pending = 0;
+    let redPending = 0;
+    let missingCompletionDates = false;
+
+    function countCompletion(task) {
+      if (!task.done) return;
+      if (task.completedAt === undefined) {
+        missingCompletionDates = true;
+        return;
+      }
+      if (task.completedAt > now.getTime()) return;
+      const day = byDate.get(localDate(new Date(task.completedAt)));
+      if (day) {
+        day.completed++;
+        completed++;
+      }
+    }
+
+    for (const task of checklistTasks) {
+      if (!task.done && !task.checklistArchived) {
+        pending++;
+        if (taskColor(task) === 'red') redPending++;
+      }
+      // Linked tasks are counted with their goal, even if also on the board.
+      if (task.goalId === null) countCompletion(task);
+    }
+
+    const goalProgress = [];
+    for (const goal of goals) {
+      let completedSteps = 0;
+      for (const task of goal.steps) {
+        countCompletion(task);
+        if (task.done) completedSteps++;
+      }
+      if (!goal.archived) goalProgress.push({ title: goal.title, completed: completedSteps, total: goal.steps.length });
+    }
+
+    return { days, completed, pending, redPending, missingCompletionDates, goalProgress };
+  }
+
   function makeGoal(title, priority, deadline = '') {
     return { id: newId('goal'), title, priority, deadline, note: '', steps: [] };
   }
@@ -263,7 +307,7 @@
   }
 
   const api = { storageKey, priorities, taskColors, localDate, makeTask, makeGoal, exampleSnapshot,
-    taskColor, orderedChecklist, taskArchiveAt, isTaskArchived, setTaskDone, restoreTask,
+    taskColor, orderedChecklist, taskArchiveAt, isTaskArchived, setTaskDone, restoreTask, taskStatistics,
     snapshotOf, parseSnapshot, openSnapshot, createStore, StorageChangedError };
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.todoTaskStore = api;

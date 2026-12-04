@@ -1,5 +1,13 @@
 [
   {
+    "version": "1.3.0",
+    "notes": {
+      "zh-CN": "设置新增「查看统计」。统计页展示近 7 天每天完成的待办数、当前未完成和其中红色待办的数量，以及各长期目标的子待办进度。已归档的完成记录仍计入趋势，加入日常清单的子待办只计一次。",
+      "ja": "設定に「統計を見る」を追加しました。直近7日間の日別完了数、リストの未完了数とそのうち赤のタスク数、長期目標ごとのサブタスクの進捗を確認できます。アーカイブ済みの完了記録も集計し、リストに追加したサブタスクは1回だけ数えます。",
+      "en": "Settings now includes View statistics. See daily completions for the past 7 days, the number of open tasks and how many are red, and subtask progress for each long-term goal. Archived completions count toward the trend, and subtasks linked to the task list are counted once."
+    }
+  },
+  {
     "version": "1.2.1",
     "notes": {
       "zh-CN": "待办只能通过左侧圆环切换完成状态，点击任务文字或行内空白不会误触。三点菜单新增「修改」，只编辑待办文字，保留重要度、添加时间和完成状态。",
