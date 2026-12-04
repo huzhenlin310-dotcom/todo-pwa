@@ -1,6 +1,7 @@
 (() => {
-  const { storageKey, priorities, taskColors, localDate, makeTask, makeGoal, exampleSnapshot,
+  const { storageKey, priorities, taskColors, ideaStages, localDate, makeTask, makeGoal, exampleSnapshot,
     taskColor, orderedChecklist, taskArchiveAt, isTaskArchived, setTaskDone, restoreTask, taskStatistics,
+    makeIdeaSeed, orderedIdeaSeeds,
     snapshotOf, parseSnapshot, openSnapshot, createStore, StorageChangedError } = globalThis.todoTaskStore;
   const webPage = /^https?:$/.test(location.protocol);
   const store = createStore(() => localStorage, webPage ? navigator.locks : undefined);
@@ -21,6 +22,8 @@
   const homeView = document.querySelector('#home-view');
   const goalsView = document.querySelector('#goals-view');
   const archiveView = document.querySelector('#archive-view');
+  const otherView = document.querySelector('#other-view');
+  const ideaSeedsView = document.querySelector('#idea-seeds-view');
   const settingsView = document.querySelector('#settings-view');
   const statisticsView = document.querySelector('#statistics-view');
   const release = JSON.parse(document.querySelector('#app-release').textContent);
@@ -29,6 +32,10 @@
   const editTaskDialog = document.querySelector('#edit-task-dialog');
   const editTaskForm = editTaskDialog.querySelector('form');
   const editTaskInput = editTaskForm.elements.title;
+  const ideaList = document.querySelector('#idea-list');
+  const addIdeaForm = document.querySelector('#add-idea');
+  const editIdeaDialog = document.querySelector('#edit-idea-dialog');
+  const editIdeaForm = editIdeaDialog.querySelector('form');
   const deleteDialog = document.querySelector('#delete-dialog');
   const deleteDescription = document.querySelector('#delete-description');
   const importDialog = document.querySelector('#import-dialog');
@@ -57,6 +64,11 @@
       requireTitle: '请输入名称', taskAdded: '已添加「{value}」', stepAdded: '已添加子待办「{value}」',
       linkedTaskAdded: '已将「{value}」加入日常待办', linkedTaskRemoved: '已将「{value}」移出日常待办',
       navigation: '页面导航', home: '待办', archiveHeading: '已归档', archive: '归档', restore: '取消归档',
+      otherHeading: '其他', ideaSeedsHeading: '想法种子', backToOther: '返回其他',
+      ideaText: '想法内容', ideaPrompt: '突然想到了什么？', saveIdea: '保存种子', emptyIdeas: '还没有想法种子。',
+      ideaStage: '成长状态', seed: '种子', seedling: '幼苗', sunflower: '成年向日葵', withered: '枯萎',
+      requireIdea: '请输入想法内容', ideaAdded: '已添加想法种子', editIdeaHeading: '编辑想法', ideaEdited: '已保存想法',
+      removeIdea: '删除', deleteIdeaPrompt: '将永久删除想法「{value}」。', ideaDeleted: '已删除想法',
       settingsHeading: '设置', historyHeading: '版本更新历史', currentVersion: '当前版本 {value}',
       viewStatistics: '查看统计', statisticsHeading: '待办统计', backToSettings: '返回设置',
       recentlyCompleted: '近 7 天完成', boardPending: '日常待办未完成', redPending: '其中红色待办',
@@ -67,10 +79,10 @@
       updatesHeading: '检查更新', checkUpdates: '检查更新', updateSchedule: '应用打开时，每 24 小时自动检查一次。',
       checkingUpdates: '正在检查更新…', upToDate: '已是最新版本（{value}）。',
       updateAvailable: '发现新版本 {value}', updateLater: '稍后', updateNow: '立即更新',
-      updateDescription: '更新会重新加载应用，已保存的目标、待办和设置会保留。',
+      updateDescription: '更新会重新加载应用，已保存的目标、待办、想法种子和设置会保留。',
       updateCheckFailed: '暂时无法检查更新，请稍后重试。', updatesUnavailable: '请打开线上或本地预览版本以检查更新。',
       updating: '正在准备新版…', updateFailed: '更新未完成。请稍后重试，或返回设置重新检查更新。',
-      updateDraft: '请先保存或清空正在编辑的目标或待办，再更新。', updateSaveFailed: '本地改动尚未保存。请先处理保存问题，再更新。',
+      updateDraft: '请先保存或清空正在编辑的内容，再更新。', updateSaveFailed: '本地改动尚未保存。请先处理保存问题，再更新。',
       archiveItem: '归档「{value}」', restoreItem: '取消归档「{value}」', deleteItem: '永久删除「{value}」',
       emptyArchiveGoals: '暂无已归档的长期目标。',
       emptyArchiveTasks: '暂无已归档的日常待办。', archived: '已归档「{value}」', restored: '已取消归档「{value}」',
@@ -81,9 +93,9 @@
       storageReadError: '无法读取本地记录，当前显示示例。',
       storageWriteError: '本地保存失败。当前改动仅保留在此页面。', retryStorage: '重试保存', storageSaved: '已保存',
       storageConflict: '本地数据已在另一标签页替换或清除。可以先导出此页的备份，再刷新。',
-      dataSettings: '数据备份', localData: '待办保存在此浏览器。换设备或清除站点数据前，请先导出备份。',
+      dataSettings: '数据备份', localData: '数据保存在此浏览器。换设备或清除站点数据前，请先导出备份。',
       exportBackup: '导出备份', importBackup: '导入备份', importHeading: '导入备份？',
-      importDescription: '导入会替换当前浏览器里的目标、待办和应用设置。', replaceData: '替换数据',
+      importDescription: '导入会替换当前浏览器里的目标、待办、想法种子和应用设置。', replaceData: '替换数据',
       badBackup: '无法读取此备份。请选择本应用导出的 JSON 文件。',
       importFailed: '无法保存导入的数据。', importComplete: '已导入备份。',
       installMessage: '把待办装到设备上，像 App 一样打开。',
@@ -115,6 +127,12 @@
       stepAdded: 'サブタスク「{value}」を追加しました', linkedTaskAdded: '「{value}」をやることリストに追加しました',
       linkedTaskRemoved: '「{value}」をやることリストから外しました',
       navigation: 'ページナビゲーション', home: 'やること', archiveHeading: 'アーカイブ', archive: 'アーカイブ', restore: '元に戻す',
+      otherHeading: 'その他', ideaSeedsHeading: 'アイデアの種', backToOther: 'その他に戻る',
+      ideaText: 'アイデアの内容', ideaPrompt: '何を思いつきましたか？', saveIdea: '種を保存', emptyIdeas: 'アイデアの種はまだありません。',
+      ideaStage: '成長段階', seed: '種', seedling: '苗', sunflower: '成長したひまわり', withered: '枯れた',
+      requireIdea: 'アイデアを入力してください', ideaAdded: 'アイデアの種を追加しました', editIdeaHeading: 'アイデアを編集',
+      ideaEdited: 'アイデアを保存しました', removeIdea: '削除', deleteIdeaPrompt: 'アイデア「{value}」を完全に削除します。',
+      ideaDeleted: 'アイデアを削除しました',
       settingsHeading: '設定', historyHeading: '更新履歴', currentVersion: '現在のバージョン {value}',
       viewStatistics: '統計を見る', statisticsHeading: 'タスク統計', backToSettings: '設定に戻る',
       recentlyCompleted: '過去7日間の完了', boardPending: 'リストの未完了', redPending: 'うち赤のタスク',
@@ -125,10 +143,10 @@
       updatesHeading: '更新の確認', checkUpdates: '更新を確認', updateSchedule: 'アプリを開いている間は、24時間ごとに更新を自動確認します。',
       checkingUpdates: '更新を確認しています…', upToDate: '最新バージョン（{value}）を使用しています。',
       updateAvailable: '新しいバージョン {value} があります', updateLater: '後で', updateNow: '今すぐ更新',
-      updateDescription: '更新するとアプリが再読み込みされます。保存済みの目標、タスク、設定は保持されます。',
+      updateDescription: '更新するとアプリが再読み込みされます。保存済みの目標、タスク、アイデアの種、設定は保持されます。',
       updateCheckFailed: '更新を確認できませんでした。後でもう一度お試しください。', updatesUnavailable: '公開版またはローカルプレビューで更新を確認できます。',
       updating: '更新を準備しています…', updateFailed: '更新できませんでした。後で再試行するか、設定から更新を確認してください。',
-      updateDraft: '編集中の目標やタスクを保存または消去してから更新してください。', updateSaveFailed: '変更が保存されていません。保存の問題を解消してから更新してください。',
+      updateDraft: '編集中の内容を保存または消去してから更新してください。', updateSaveFailed: '変更が保存されていません。保存の問題を解消してから更新してください。',
       archiveItem: '「{value}」をアーカイブ', restoreItem: '「{value}」を元に戻す', deleteItem: '「{value}」を完全に削除',
       emptyArchiveGoals: 'アーカイブされた長期目標はありません。',
       emptyArchiveTasks: 'アーカイブされたタスクはありません。', archived: '「{value}」をアーカイブしました', restored: '「{value}」を元に戻しました',
@@ -140,9 +158,9 @@
       storageWriteError: '保存できませんでした。変更はこのページを開いている間だけ保持されます。',
       retryStorage: '保存を再試行', storageSaved: '保存しました',
       storageConflict: '別のタブでデータが置き換えられたか削除されました。必要に応じてバックアップを出力し、再読み込みしてください。',
-      dataSettings: 'バックアップ', localData: 'タスクはこのブラウザーに保存されます。端末を変更したりサイトのデータを消去したりする前にバックアップを出力してください。',
+      dataSettings: 'バックアップ', localData: 'データはこのブラウザーに保存されます。端末を変更したりサイトのデータを消去したりする前にバックアップを出力してください。',
       exportBackup: 'バックアップを出力', importBackup: 'バックアップを読み込む', importHeading: 'バックアップを読み込みますか？',
-      importDescription: 'このブラウザーの目標、タスク、アプリの設定が置き換わります。', replaceData: 'データを置き換える',
+      importDescription: 'このブラウザーの目標、タスク、アイデアの種、アプリの設定が置き換わります。', replaceData: 'データを置き換える',
       badBackup: 'バックアップを読み込めません。このアプリから出力した JSON ファイルを選んでください。',
       importFailed: '読み込んだデータを保存できませんでした。', importComplete: 'バックアップを読み込みました。',
       installMessage: '端末にインストールして、アプリのように開けます。',
@@ -173,6 +191,11 @@
       requireTitle: 'Enter a name', taskAdded: 'Added “{value}”', stepAdded: 'Added subtask “{value}”',
       linkedTaskAdded: 'Added “{value}” to tasks', linkedTaskRemoved: 'Removed “{value}” from tasks',
       navigation: 'Page navigation', home: 'Tasks', archiveHeading: 'Archived', archive: 'Archive', restore: 'Restore',
+      otherHeading: 'Other', ideaSeedsHeading: 'Idea seeds', backToOther: 'Back to Other',
+      ideaText: 'Idea', ideaPrompt: 'What just came to mind?', saveIdea: 'Save seed', emptyIdeas: 'No idea seeds yet.',
+      ideaStage: 'Growth stage', seed: 'Seed', seedling: 'Seedling', sunflower: 'Mature sunflower', withered: 'Withered',
+      requireIdea: 'Enter an idea', ideaAdded: 'Idea seed added', editIdeaHeading: 'Edit idea', ideaEdited: 'Idea saved',
+      removeIdea: 'Delete', deleteIdeaPrompt: 'Permanently delete the idea “{value}”?', ideaDeleted: 'Idea deleted',
       settingsHeading: 'Settings', historyHeading: 'Release history', currentVersion: 'Current version {value}',
       viewStatistics: 'View statistics', statisticsHeading: 'Task statistics', backToSettings: 'Back to settings',
       recentlyCompleted: 'Done in 7 days', boardPending: 'Open tasks', redPending: 'Red open tasks',
@@ -183,10 +206,10 @@
       updatesHeading: 'Updates', checkUpdates: 'Check for updates', updateSchedule: 'Checks automatically every 24 hours while the app is open.',
       checkingUpdates: 'Checking for updates…', upToDate: 'You’re on the latest version ({value}).',
       updateAvailable: 'Version {value} is available', updateLater: 'Later', updateNow: 'Update now',
-      updateDescription: 'The app will reload. Your saved goals, tasks, and settings will be kept.',
+      updateDescription: 'The app will reload. Your saved goals, tasks, idea seeds, and settings will be kept.',
       updateCheckFailed: 'Couldn’t check for updates. Try again later.', updatesUnavailable: 'Open the published app or local preview to check for updates.',
       updating: 'Preparing the update…', updateFailed: 'The update couldn’t finish. Try again later or check for updates in Settings.',
-      updateDraft: 'Save or clear your goal or task drafts before updating.', updateSaveFailed: 'Your changes are unsaved. Resolve the save issue before updating.',
+      updateDraft: 'Save or clear your drafts before updating.', updateSaveFailed: 'Your changes are unsaved. Resolve the save issue before updating.',
       archiveItem: 'Archive “{value}”', restoreItem: 'Restore “{value}”', deleteItem: 'Permanently delete “{value}”',
       emptyArchiveGoals: 'No archived goals.',
       emptyArchiveTasks: 'No archived tasks.', archived: 'Archived “{value}”', restored: 'Restored “{value}”',
@@ -197,9 +220,9 @@
       storageReadError: 'Could not load saved data. Sample data is shown.',
       storageWriteError: 'Could not save. Changes are available while this page stays open.', retryStorage: 'Retry saving', storageSaved: 'Saved',
       storageConflict: 'Local data was replaced or cleared in another tab. Export this tab’s backup before refreshing if you want to keep your edits.',
-      dataSettings: 'Data backup', localData: 'Tasks are saved in this browser. Export a backup before switching devices or clearing site data.',
+      dataSettings: 'Data backup', localData: 'Data is saved in this browser. Export a backup before switching devices or clearing site data.',
       exportBackup: 'Export backup', importBackup: 'Import backup', importHeading: 'Import backup?',
-      importDescription: 'Importing replaces the goals, tasks, and app settings in this browser.', replaceData: 'Replace data',
+      importDescription: 'Importing replaces the goals, tasks, idea seeds, and app settings in this browser.', replaceData: 'Replace data',
       badBackup: 'Could not read this backup. Choose a JSON file exported by this app.',
       importFailed: 'Could not save the imported data.', importComplete: 'Backup imported.',
       installMessage: 'Install Tasks to open it like an app.',
@@ -219,7 +242,7 @@
   }
   let needsInitialSave = baseline === null;
   baseline ??= exampleSnapshot();
-  let { goals, checklistTasks, locale, quadrantOpen, epoch } = openSnapshot(baseline);
+  let { goals, checklistTasks, locale, quadrantOpen, epoch, ideaSeeds } = openSnapshot(baseline);
   let pendingSnapshot = baseline;
   let saveInProgress;
   let refreshPending = false;
@@ -232,6 +255,7 @@
   let savedNoticeTimer;
   let pendingDeletion;
   let editingTask;
+  let editingIdea;
   let statisticsDate;
 
   function translate(key, value = '') {
@@ -270,7 +294,7 @@
   }
 
   function captureState() {
-    return snapshotOf({ goals, checklistTasks, locale, quadrantOpen, epoch });
+    return snapshotOf({ goals, checklistTasks, locale, quadrantOpen, epoch, ideaSeeds });
   }
 
   function saveState() {
@@ -303,7 +327,7 @@
 
   function displaySnapshot(snapshot) {
     const expanded = new Set([...goalsRoot.querySelectorAll('[data-goal][open]')].map(card => card.dataset.goal));
-    ({ goals, checklistTasks, locale, quadrantOpen, epoch } = openSnapshot(snapshot));
+    ({ goals, checklistTasks, locale, quadrantOpen, epoch, ideaSeeds } = openSnapshot(snapshot));
     baseline = pendingSnapshot = snapshot;
     needsInitialSave = false;
     clearUndo();
@@ -319,9 +343,9 @@
 
   function refreshSavedState() {
     if (!refreshPending || saveInProgress || pendingSnapshot !== baseline || importing || importDialog.open ||
-        pendingUndo || editTaskDialog.open || deleteDialog.open || document.hidden) return;
+        pendingUndo || editTaskDialog.open || editIdeaDialog.open || deleteDialog.open || document.hidden) return;
     const active = document.activeElement;
-    if ([goalsRoot, checklistRoot, completedRoot, archiveGoalsRoot, archiveTasksRoot]
+    if ([goalsRoot, checklistRoot, completedRoot, archiveGoalsRoot, archiveTasksRoot, ideaList]
       .some(container => container.contains(active))) return;
     if (goalsRoot.querySelector('.edit-goal[open]') || [...goalsRoot.querySelectorAll('.add-step input')]
       .some(input => input.value)) return;
@@ -448,13 +472,24 @@
   }
 
   function taskPriorityControl(task) {
-    const color = taskColor(task);
+    return priorityControl(taskColor(task),
+      `data-task-priority="${task.id}" data-i18n-label="taskImportanceFor" data-i18n-value="${escapeText(task.title)}"`);
+  }
+
+  function priorityControl(color, attributes) {
     return `<label class="task-color-control" data-color="${color}">
       <span class="priority-dot" aria-hidden="true"></span>
-      <select data-task-priority="${task.id}" data-i18n-label="taskImportanceFor" data-i18n-value="${escapeText(task.title)}">
+      <select ${attributes}>
         ${taskPriorityOptions(color)}
       </select>
     </label>`;
+  }
+
+  function priorityChoices() {
+    return taskColors.map(color => `<label class="priority-choice" data-color="${color}">
+      <input type="radio" name="importance" value="${color}" ${color === 'white' ? 'checked' : ''}>
+      <span class="priority-dot" aria-hidden="true"></span><span data-i18n="${color}"></span>
+    </label>`).join('');
   }
 
   function archiveButton(action, type, item) {
@@ -755,19 +790,46 @@
     document.querySelector('#statistics-no-goals').hidden = goalProgress.length > 0;
   }
 
+  function renderIdeaSeeds() {
+    const dateFormat = new Intl.DateTimeFormat(locale, { dateStyle: 'medium' });
+    ideaList.innerHTML = orderedIdeaSeeds(ideaSeeds).map(idea => {
+      const date = new Date(idea.addedAt);
+      const textId = `text-${idea.id}`;
+      const stages = ideaStages.map(stage => `<option value="${stage}" data-i18n="${stage}"
+        ${idea.stage === stage ? 'selected' : ''}></option>`).join('');
+      return `<li class="idea-row" data-idea="${idea.id}">
+        <p class="idea-text" id="${textId}">${escapeText(idea.text)}</p>
+        <div class="idea-meta">
+          <time datetime="${date.toISOString()}">${dateFormat.format(date)}</time>
+          <div class="task-actions">
+            <select class="idea-stage" data-idea-stage data-i18n-label="ideaStage" aria-describedby="${textId}">${stages}</select>
+            ${priorityControl(idea.color, `data-idea-color data-i18n-label="taskImportance" aria-describedby="${textId}"`)}
+            <button type="button" class="quiet-action" data-edit-idea data-i18n="editTask" aria-describedby="${textId}"></button>
+            <button type="button" class="danger-action" data-delete-idea data-i18n="removeIdea" aria-describedby="${textId}"></button>
+          </div>
+        </div>
+      </li>`;
+    }).join('');
+    localize(ideaList);
+    document.querySelector('#no-ideas').hidden = ideaSeeds.length > 0;
+  }
+
   function renderView(focusHeading = false) {
     const page = currentPage();
-    const views = { home: homeView, goals: goalsView, archive: archiveView, settings: settingsView, statistics: statisticsView };
+    const views = { home: homeView, goals: goalsView, archive: archiveView, other: otherView,
+      'idea-seeds': ideaSeedsView, settings: settingsView, statistics: statisticsView };
     for (const [name, view] of Object.entries(views)) {
       const active = name === page;
       view.hidden = !active;
       const link = document.querySelector(`#${name}-link`);
       if (active) link?.setAttribute('aria-current', 'page');
+      else if (name === 'other' && page === 'idea-seeds') link.setAttribute('aria-current', 'location');
       else link?.removeAttribute('aria-current');
     }
     renderPageTitle();
     if (page === 'archive') renderArchive();
     if (page === 'goals') checklistTasks.forEach(syncPlanButton);
+    if (page === 'idea-seeds') renderIdeaSeeds();
     if (page === 'statistics') renderStatistics();
     if (focusHeading) {
       window.scrollTo(0, 0);
@@ -777,12 +839,12 @@
 
   function currentPage() {
     const page = location.hash.slice(1);
-    return ['goals', 'archive', 'settings', 'statistics'].includes(page) ? page : 'home';
+    return ['goals', 'archive', 'other', 'idea-seeds', 'settings', 'statistics'].includes(page) ? page : 'home';
   }
 
   function renderPageTitle() {
     const titles = { home: 'pageTitle', goals: 'goalsHeading', archive: 'archiveHeading', settings: 'settingsHeading',
-      statistics: 'statisticsHeading' };
+      other: 'otherHeading', 'idea-seeds': 'ideaSeedsHeading', statistics: 'statisticsHeading' };
     document.title = translate(titles[currentPage()]);
   }
 
@@ -884,13 +946,17 @@
     status.textContent = translate('deleted', item.title);
   }
 
-  function requireTitle(input) {
-    const title = input.value.trim();
-    if (!title) {
-      input.setCustomValidity(translate('requireTitle'));
+  function requireText(input, message) {
+    const text = input.value.trim();
+    if (!text) {
+      input.setCustomValidity(translate(message));
       input.reportValidity();
     }
-    return title;
+    return text;
+  }
+
+  function requireTitle(input) {
+    return requireText(input, 'requireTitle');
   }
 
   function saveGoalFields(form, goal) {
@@ -902,7 +968,7 @@
   }
 
   document.addEventListener('input', event => {
-    if (event.target.matches('input[name="title"]')) event.target.setCustomValidity('');
+    if (event.target.matches('input[name="title"], textarea[name="ideaText"]')) event.target.setCustomValidity('');
     const feedback = event.target.form?.nextElementSibling;
     if (feedback?.matches('.form-feedback') && feedback.textContent) {
       feedback.textContent = '';
@@ -920,12 +986,83 @@
     locale = languagePicker.value;
     renderLanguage();
     renderChecklist();
+    if (!ideaSeedsView.hidden) renderIdeaSeeds();
     if (!statisticsView.hidden) renderStatistics();
     saveState();
   });
 
   document.querySelector('#view-statistics').addEventListener('click', () => { location.hash = 'statistics'; });
   document.querySelector('#statistics-back').addEventListener('click', () => { location.hash = 'settings'; });
+
+  addIdeaForm.addEventListener('submit', event => {
+    event.preventDefault();
+    const input = addIdeaForm.elements.ideaText;
+    const text = requireText(input, 'requireIdea');
+    if (!text) return;
+    ideaSeeds.push(makeIdeaSeed(text, addIdeaForm.elements.importance.value));
+    saveState();
+    renderIdeaSeeds();
+    addIdeaForm.reset();
+    input.focus();
+    status.textContent = translate('ideaAdded');
+  });
+
+  ideaList.addEventListener('change', event => {
+    const select = event.target.closest('[data-idea-stage], [data-idea-color]');
+    if (!select) return;
+    const idea = ideaSeeds.find(entry => entry.id === select.closest('[data-idea]').dataset.idea);
+    if (select.hasAttribute('data-idea-stage')) {
+      if (!ideaStages.includes(select.value)) return;
+      idea.stage = select.value;
+    } else {
+      if (!taskColors.includes(select.value)) return;
+      idea.color = select.value;
+      const wasFocused = document.activeElement === select;
+      renderIdeaSeeds();
+      if (wasFocused) ideaList.querySelector(`[data-idea="${idea.id}"] [data-idea-color]`).focus();
+    }
+    saveState();
+  });
+
+  ideaList.addEventListener('click', event => {
+    const button = event.target.closest('[data-edit-idea], [data-delete-idea]');
+    if (!button) return;
+    const idea = ideaSeeds.find(entry => entry.id === button.closest('[data-idea]').dataset.idea);
+    if (button.hasAttribute('data-edit-idea')) {
+      editingIdea = idea;
+      const input = editIdeaForm.elements.ideaText;
+      input.setCustomValidity('');
+      input.value = idea.text;
+      editIdeaDialog.showModal();
+    } else {
+      const firstLine = idea.text.split('\n', 1)[0];
+      const excerpt = firstLine.length > 80 ? `${firstLine.slice(0, 80)}…` : firstLine;
+      confirmDeletion(idea, 'idea', button, 'deleteIdeaPrompt', excerpt);
+    }
+  });
+
+  document.querySelector('#cancel-edit-idea').addEventListener('click', () => editIdeaDialog.close());
+
+  editIdeaForm.addEventListener('submit', event => {
+    event.preventDefault();
+    const text = requireText(editIdeaForm.elements.ideaText, 'requireIdea');
+    if (!text || !editingIdea) return;
+    if (text !== editingIdea.text) {
+      editingIdea.text = text;
+      saveState();
+      renderIdeaSeeds();
+      status.textContent = translate('ideaEdited');
+    }
+    editIdeaDialog.close();
+  });
+
+  editIdeaDialog.addEventListener('close', () => {
+    const idea = editingIdea;
+    editingIdea = undefined;
+    if (idea && !ideaSeedsView.hidden) {
+      ideaList.querySelector(`[data-idea="${idea.id}"] [data-edit-idea]`)?.focus({ preventScroll: true });
+    }
+  });
 
   function closeTaskMenus(except) {
     document.querySelectorAll('.task-menu[open]').forEach(menu => {
@@ -1000,6 +1137,13 @@
     (trigger?.getClientRects().length ? trigger : addTaskForm.elements.title).focus({ preventScroll: true });
   });
 
+  function confirmDeletion(item, type, returnFocus, prompt, value = item.title) {
+    pendingDeletion = { item, type, returnFocus };
+    deleteDescription.textContent = translate(prompt, value);
+    deleteDialog.returnValue = '';
+    deleteDialog.showModal();
+  }
+
   document.addEventListener('click', event => {
     const button = event.target.closest('[data-archive-action]');
     if (!button) return;
@@ -1013,12 +1157,9 @@
     if (archiveAction === 'restore' && archived) setArchived(item, itemType, false);
     if (archiveAction === 'delete' && archived && !deleteDialog.open) {
       const menu = button.closest('.task-menu');
-      pendingDeletion = { item, type: itemType, returnFocus: menu?.querySelector('summary') ?? button };
       const prompt = itemType === 'goal' ? 'deleteGoalPrompt'
         : item.goalId ? 'deleteLinkedTaskPrompt' : 'deleteTaskPrompt';
-      deleteDescription.textContent = translate(prompt, item.title);
-      deleteDialog.returnValue = '';
-      deleteDialog.showModal();
+      confirmDeletion(item, itemType, menu?.querySelector('summary') ?? button, prompt);
       if (menu) menu.open = false;
     }
   });
@@ -1027,6 +1168,18 @@
     const deletion = pendingDeletion;
     pendingDeletion = undefined;
     if (!deletion) return;
+    if (deletion.type === 'idea') {
+      if (deleteDialog.returnValue === 'delete') {
+        ideaSeeds.splice(ideaSeeds.indexOf(deletion.item), 1);
+        saveState();
+        renderIdeaSeeds();
+        if (!ideaSeedsView.hidden) addIdeaForm.elements.ideaText.focus({ preventScroll: true });
+        status.textContent = translate('ideaDeleted');
+      } else if (!ideaSeedsView.hidden) {
+        deletion.returnFocus.focus({ preventScroll: true });
+      }
+      return;
+    }
     if (deleteDialog.returnValue === 'delete') deleteArchived(deletion.item, deletion.type);
     else if (!archiveView.hidden) {
       const returnFocus = deletion.returnFocus.isConnected ? deletion.returnFocus
@@ -1188,6 +1341,9 @@
     document.querySelectorAll('input[name="title"]').forEach(input => {
       if (input.validity.customError) input.setCustomValidity(translate('requireTitle'));
     });
+    document.querySelectorAll('textarea[name="ideaText"]').forEach(input => {
+      if (input.validity.customError) input.setCustomValidity(translate('requireIdea'));
+    });
     renderCountdowns();
   }
 
@@ -1201,10 +1357,8 @@
   globalThis.setupTodoInstallPrompt(window, translate);
 
   addGoalForm.innerHTML = goalFields();
-  document.querySelector('#add-task-colors').innerHTML = taskColors.map(color => `<label class="priority-choice" data-color="${color}">
-    <input type="radio" name="importance" value="${color}" ${color === 'white' ? 'checked' : ''}>
-    <span class="priority-dot" aria-hidden="true"></span><span data-i18n="${color}"></span>
-  </label>`).join('');
+  document.querySelector('#add-task-colors').innerHTML = priorityChoices();
+  document.querySelector('#add-idea-colors').innerHTML = priorityChoices();
   renderLanguage();
   goals.filter(goal => !goal.archived).forEach(appendGoal);
   renderChecklist();
@@ -1230,14 +1384,15 @@
   window.addEventListener('hashchange', () => {
     if (deleteDialog.open) deleteDialog.close();
     if (editTaskDialog.open) editTaskDialog.close();
+    if (editIdeaDialog.open) editIdeaDialog.close();
     renderView(true);
   });
 
   async function prepareReload() {
-    const draftFields = document.querySelectorAll('#task-title, .add-step input, .goal-form input, .goal-form select');
+    const draftFields = document.querySelectorAll('#task-title, #idea-text, .add-step input, .goal-form input, .goal-form select');
     const hasDraft = [...draftFields].some(field => field.matches('select')
       ? !field.selectedOptions[0]?.defaultSelected : field.value !== field.defaultValue || field.validity.badInput);
-    if (hasDraft) return 'updateDraft';
+    if (hasDraft || (editIdeaDialog.open && editIdeaForm.elements.ideaText.value !== editingIdea.text)) return 'updateDraft';
     if (importing || ((needsInitialSave || pendingSnapshot !== baseline || saveInProgress) && !await flushSavings())) {
       return 'updateSaveFailed';
     }

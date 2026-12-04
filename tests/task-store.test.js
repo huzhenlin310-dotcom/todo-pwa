@@ -1,7 +1,7 @@
 const assert = require('node:assert/strict');
 const { test } = require('node:test');
 const { storageKey, makeGoal, makeTask, exampleSnapshot, snapshotOf, parseSnapshot, openSnapshot,
-  createStore, StorageChangedError, taskStatistics } = require('../task-store.js');
+  createStore, StorageChangedError, taskStatistics, makeIdeaSeed, orderedIdeaSeeds } = require('../task-store.js');
 
 const oldSnapshot = {
   version: 1,
@@ -74,13 +74,80 @@ function memory(initial = oldSnapshot) {
 
 test('reads the original localStorage format and keeps one object for a linked task', () => {
   const snapshot = memory().openTab().read();
-  assert.deepEqual(snapshot, oldSnapshot);
+  assert.deepEqual(snapshot, { ...oldSnapshot, ideaSeeds: [] });
   const state = openSnapshot(snapshot);
   assert.equal(state.goals[0].steps[0], state.checklistTasks[0]);
   state.checklistTasks[0].done = true;
   assert.equal(state.goals[0].steps[0].done, true);
   assert.equal(snapshot.goals[0].steps[0].done, false);
   assert.deepEqual(parseSnapshot(JSON.stringify(snapshotOf(state))), snapshotOf(state));
+});
+
+test('opens version 2 backups with an empty idea collection', () => {
+  const backup = parseSnapshot(JSON.stringify({ ...oldSnapshot, version: 2 }));
+  assert.deepEqual(openSnapshot(backup).ideaSeeds, []);
+  assert.equal(backup.goals[0].steps[0].title, '子待办');
+});
+
+test('saves a multiline idea and restores its creation time, stage, and importance from backup', async () => {
+  const tab = memory().openTab();
+  const before = tab.read();
+  const state = openSnapshot(before);
+  const seed = makeIdeaSeed('先记下来\n回头补细节', undefined, 500);
+  assert.equal(seed.stage, 'seed');
+  assert.equal(seed.color, 'white');
+  state.ideaSeeds.push(seed);
+  await tab.commit(before, snapshotOf(state));
+
+  const saved = tab.read();
+  assert.equal(saved.version, 3);
+  const edited = openSnapshot(saved);
+  Object.assign(edited.ideaSeeds[0], { stage: 'withered', color: 'purple' });
+  await tab.replace(parseSnapshot(JSON.stringify(snapshotOf(edited))));
+  assert.deepEqual(openSnapshot(tab.read()).ideaSeeds, [{
+    id: seed.id, text: '先记下来\n回头补细节', addedAt: 500, stage: 'withered', color: 'purple'
+  }]);
+  await tab.replace(parseSnapshot(JSON.stringify(oldSnapshot)));
+  assert.deepEqual(openSnapshot(tab.read()).ideaSeeds, []);
+});
+
+test('orders ideas by task colors, then by newest creation time regardless of stage', () => {
+  const ideas = [
+    { text: 'Older red', color: 'red', addedAt: 10, stage: 'sunflower' },
+    { text: 'White', color: 'white', addedAt: 90, stage: 'seed' },
+    { text: 'Blue', color: 'blue', addedAt: 80, stage: 'seedling' },
+    { text: 'Newer red', color: 'red', addedAt: 20, stage: 'withered' },
+    { text: 'Yellow', color: 'yellow', addedAt: 70, stage: 'seed' },
+    { text: 'Purple', color: 'purple', addedAt: 60, stage: 'seed' },
+    { text: 'Same time red', color: 'red', addedAt: 20, stage: 'seed' }
+  ];
+  assert.deepEqual(orderedIdeaSeeds(ideas).map(idea => idea.text),
+    ['Same time red', 'Newer red', 'Older red', 'Purple', 'Yellow', 'Blue', 'White']);
+});
+
+test('merges independent idea updates from stale tabs and keeps a deletion', async () => {
+  const firstIdea = { id: 'seed-1', text: 'First', addedAt: 1, stage: 'seed', color: 'white' };
+  const secondIdea = { id: 'seed-2', text: 'Second', addedAt: 2, stage: 'seed', color: 'white' };
+  const { openTab } = memory({ ...oldSnapshot, version: 3, ideaSeeds: [firstIdea, secondIdea] });
+  const before = openTab().read();
+  const stateA = openSnapshot(before);
+  const stateB = openSnapshot(before);
+  stateA.ideaSeeds[0].stage = 'seedling';
+  stateA.ideaSeeds.pop();
+  stateB.ideaSeeds[0].color = 'blue';
+  stateB.ideaSeeds[1].text = 'Stale edit';
+  await Promise.all([openTab().commit(before, snapshotOf(stateA)), openTab().commit(before, snapshotOf(stateB))]);
+  assert.deepEqual(openSnapshot(openTab().read()).ideaSeeds, [{ ...firstIdea, stage: 'seedling', color: 'blue' }]);
+});
+
+test('rejects invalid or duplicate ideas before importing a backup', () => {
+  const idea = { id: 'seed-1', text: 'Idea', addedAt: 1, stage: 'seed', color: 'white' };
+  for (const invalid of [
+    [{ ...idea, text: '   ' }], [{ ...idea, addedAt: Number.MAX_SAFE_INTEGER }],
+    [{ ...idea, stage: 'unknown' }], [{ ...idea, color: 'green' }], [idea, idea]
+  ]) {
+    assert.throws(() => parseSnapshot(JSON.stringify({ ...oldSnapshot, version: 3, ideaSeeds: invalid })), /Invalid idea/);
+  }
 });
 
 test('saves, reloads, and imports goals with optional deadlines', async () => {

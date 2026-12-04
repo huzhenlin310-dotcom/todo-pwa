@@ -4,8 +4,9 @@
   const storageKey = 'long-term-goals-and-today:state';
   const priorities = ['P0', 'P1', 'P2'];
   const taskColors = ['red', 'purple', 'yellow', 'blue', 'white'];
+  const ideaStages = ['seed', 'seedling', 'sunflower', 'withered'];
   const archiveDelay = 24 * 60 * 60 * 1000;
-  const snapshotVersion = 2;
+  const snapshotVersion = 3;
   const tagFields = ['importance', 'urgency'];
   const quadrantKeys = ['yes-yes', 'yes-no', 'no-yes', 'no-no', 'unclassified'];
   const locales = ['zh-CN', 'ja', 'en'];
@@ -31,11 +32,23 @@
     return task.taskPriority ?? 'white';
   }
 
-  function orderedChecklist(tasks) {
+  function orderedByColor(entries, colorOf) {
     // The saved order breaks timestamp ties and preserves the addition order of legacy entries.
-    return [...tasks].reverse().sort((first, second) =>
-      taskColors.indexOf(taskColor(first)) - taskColors.indexOf(taskColor(second)) ||
+    return [...entries].reverse().sort((first, second) =>
+      taskColors.indexOf(colorOf(first)) - taskColors.indexOf(colorOf(second)) ||
       (second.addedAt ?? 0) - (first.addedAt ?? 0));
+  }
+
+  function orderedChecklist(tasks) {
+    return orderedByColor(tasks, taskColor);
+  }
+
+  function makeIdeaSeed(text, color = 'white', addedAt = Date.now()) {
+    return { id: newId('seed'), text, addedAt, stage: 'seed', color };
+  }
+
+  function orderedIdeaSeeds(ideas) {
+    return orderedByColor(ideas, idea => idea.color);
   }
 
   function taskArchiveAt(task) {
@@ -124,19 +137,21 @@
     return snapshotOf({ goals, checklistTasks: [task('缴网费'), task('买菜')], locale: 'zh-CN', quadrantOpen: {} });
   }
 
-  function snapshotOf({ goals, checklistTasks, locale, quadrantOpen, epoch }) {
+  function snapshotOf({ goals, checklistTasks, locale, quadrantOpen, epoch, ideaSeeds = [] }) {
     return JSON.parse(JSON.stringify({
       version: snapshotVersion, epoch, locale, quadrantOpen, goals,
       standaloneTasks: checklistTasks.filter(task => task.goalId === null),
       // Keep the original name, which represents membership in the task board.
-      todayTaskIds: checklistTasks.map(task => task.id)
+      todayTaskIds: checklistTasks.map(task => task.id),
+      ideaSeeds
     }));
   }
 
   function parseSnapshot(raw) {
     const saved = JSON.parse(raw);
-    if (![1, snapshotVersion].includes(saved?.version) || !Array.isArray(saved.goals) ||
-        !Array.isArray(saved.standaloneTasks) || !Array.isArray(saved.todayTaskIds)) {
+    if (![1, 2, snapshotVersion].includes(saved?.version) || !Array.isArray(saved.goals) ||
+        !Array.isArray(saved.standaloneTasks) || !Array.isArray(saved.todayTaskIds) ||
+        (saved.version === snapshotVersion && !Array.isArray(saved.ideaSeeds))) {
       throw new Error('Unrecognized task data');
     }
 
@@ -195,13 +210,24 @@
     snapshot.locale = locales.includes(saved.locale) ? saved.locale : 'zh-CN';
     snapshot.quadrantOpen = Object.fromEntries(quadrantKeys
       .filter(key => typeof saved.quadrantOpen?.[key] === 'boolean').map(key => [key, saved.quadrantOpen[key]]));
-    return Object.assign(snapshot, { goals, standaloneTasks, todayTaskIds: [...boardIds] });
+    const ideaSeeds = (saved.version === snapshotVersion ? saved.ideaSeeds : []).map(idea => {
+      if (!idea || typeof idea.text !== 'string' || !idea.text.trim() ||
+          !ideaStages.includes(idea.stage) || !taskColors.includes(idea.color) ||
+          !Number.isSafeInteger(idea.addedAt) || idea.addedAt < 0 ||
+          !Number.isFinite(new Date(idea.addedAt).getTime()) || !registerId(idea.id, 'seed')) {
+        throw new Error('Invalid idea seed');
+      }
+      const { id, text, addedAt, stage, color } = idea;
+      return { id, text, addedAt, stage, color };
+    });
+    return Object.assign(snapshot, { goals, standaloneTasks, todayTaskIds: [...boardIds], ideaSeeds });
   }
 
   function openSnapshot(snapshot) {
-    const { epoch, locale, quadrantOpen, goals, standaloneTasks, todayTaskIds } = JSON.parse(JSON.stringify(snapshot));
+    const { epoch, locale, quadrantOpen, goals, standaloneTasks, todayTaskIds, ideaSeeds = [] } =
+      JSON.parse(JSON.stringify(snapshot));
     const tasks = new Map([...standaloneTasks, ...goals.flatMap(goal => goal.steps)].map(task => [task.id, task]));
-    return { epoch, locale, quadrantOpen, goals, checklistTasks: todayTaskIds.map(id => tasks.get(id)) };
+    return { epoch, locale, quadrantOpen, goals, checklistTasks: todayTaskIds.map(id => tasks.get(id)), ideaSeeds };
   }
 
   function mergeFields(before, after, latest) {
@@ -248,9 +274,11 @@
     const goalFields = snapshot => new Map(snapshot.goals.map(({ steps, ...goal }) => [goal.id, goal]));
     const taskFields = snapshot => new Map([...snapshot.standaloneTasks, ...snapshot.goals.flatMap(goal => goal.steps)]
       .map(task => [task.id, task]));
+    const ideaFields = snapshot => new Map(snapshot.ideaSeeds.map(idea => [idea.id, idea]));
     const latestTasks = taskFields(latest);
     const goals = mergeEntries(goalFields(before), goalFields(after), goalFields(latest));
     const tasks = mergeEntries(taskFields(before), taskFields(after), latestTasks);
+    const ideaSeeds = mergeEntries(ideaFields(before), ideaFields(after), ideaFields(latest));
     const board = mergeBoard(before.todayTaskIds, after.todayTaskIds, latest.todayTaskIds);
     const previouslyLinked = new Set(before.todayTaskIds);
 
@@ -272,7 +300,7 @@
     const checklistTasks = board.filter(id => tasks.has(id)).map(id => tasks.get(id));
     // Revalidate coupled fields such as planned dates on archived tasks.
     const result = snapshotOf({
-      goals: [...goals.values()], checklistTasks, epoch: latest.epoch,
+      goals: [...goals.values()], checklistTasks, epoch: latest.epoch, ideaSeeds: [...ideaSeeds.values()],
       locale: before.locale === after.locale ? latest.locale : after.locale,
       quadrantOpen: mergeFields(before.quadrantOpen, after.quadrantOpen, latest.quadrantOpen)
     });
@@ -306,8 +334,9 @@
     };
   }
 
-  const api = { storageKey, priorities, taskColors, localDate, makeTask, makeGoal, exampleSnapshot,
+  const api = { storageKey, priorities, taskColors, ideaStages, localDate, makeTask, makeGoal, exampleSnapshot,
     taskColor, orderedChecklist, taskArchiveAt, isTaskArchived, setTaskDone, restoreTask, taskStatistics,
+    makeIdeaSeed, orderedIdeaSeeds,
     snapshotOf, parseSnapshot, openSnapshot, createStore, StorageChangedError };
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.todoTaskStore = api;

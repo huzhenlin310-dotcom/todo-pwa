@@ -22,6 +22,7 @@
       <a href="#home" id="home-link" data-i18n="home" aria-current="page">首页</a>
       <a href="#goals" id="goals-link" data-i18n="goalsLink">长期目标</a>
       <a href="#archive" id="archive-link" data-i18n="archiveHeading">已归档</a>
+      <a href="#other" id="other-link" data-i18n="otherHeading">其他</a>
       <a href="#settings" id="settings-link" data-i18n="settingsHeading">设置</a>
     </nav>
     <div class="language-picker">
@@ -83,6 +84,29 @@
       <p class="empty-state" id="no-archived-tasks" data-i18n="emptyArchiveTasks"></p>
     </section>
   </div>
+  <div id="other-view" hidden>
+    <h1 class="page-heading" tabindex="-1" data-i18n="otherHeading">其他</h1>
+    <a href="#idea-seeds" class="page-link secondary" data-i18n="ideaSeedsHeading">想法种子</a>
+  </div>
+  <div id="idea-seeds-view" hidden>
+    <header class="section-head page-heading-row">
+      <h1 class="page-heading" id="idea-seeds-heading" tabindex="-1" data-i18n="ideaSeedsHeading">想法种子</h1>
+      <a href="#other" class="page-link secondary" data-i18n="backToOther">返回其他</a>
+    </header>
+    <form id="add-idea" class="idea-form">
+      <label for="idea-text" class="visually-hidden" data-i18n="ideaText">想法内容</label>
+      <textarea id="idea-text" name="ideaText" rows="3" placeholder="突然想到了什么？" data-i18n-placeholder="ideaPrompt" required></textarea>
+      <div class="idea-form-actions">
+        <fieldset class="priority-picker">
+          <legend data-i18n="taskImportance">重要度</legend>
+          <div class="priority-choices" id="add-idea-colors"></div>
+        </fieldset>
+        <button type="submit" class="primary-action" data-i18n="saveIdea">保存种子</button>
+      </div>
+    </form>
+    <ul id="idea-list" class="grouped-list" aria-labelledby="idea-seeds-heading" role="list"></ul>
+    <p id="no-ideas" class="empty-state" data-i18n="emptyIdeas">还没有想法种子。</p>
+  </div>
   <div id="settings-view" hidden>
     <h1 class="page-heading" id="settings-heading" tabindex="-1" data-i18n="settingsHeading">设置</h1>
     <div class="settings-section">
@@ -138,7 +162,7 @@
     <div class="data-settings">
       <details>
         <summary><span class="arrow" aria-hidden="true"></span><span data-i18n="dataSettings">数据备份</span></summary>
-        <p data-i18n="localData">待办保存在此浏览器。换设备或清除站点数据前，请先导出备份。</p>
+        <p data-i18n="localData">数据保存在此浏览器。换设备或清除站点数据前，请先导出备份。</p>
         <div class="task-actions">
           <button type="button" class="secondary" id="export-backup" data-i18n="exportBackup">导出备份</button>
           <button type="button" class="secondary" id="import-backup" data-i18n="importBackup">导入备份</button>
@@ -162,6 +186,19 @@
       </div>
     </form>
   </dialog>
+  <dialog class="app-dialog" id="edit-idea-dialog" aria-labelledby="edit-idea-heading">
+    <form method="dialog">
+      <h2 id="edit-idea-heading" data-i18n="editIdeaHeading">编辑想法</h2>
+      <label class="edit-task-field">
+        <span data-i18n="ideaText">想法内容</span>
+        <textarea name="ideaText" rows="4" required autofocus></textarea>
+      </label>
+      <div class="task-actions">
+        <button type="button" class="secondary" data-i18n="cancel" id="cancel-edit-idea">取消</button>
+        <button type="submit" class="primary-action" data-i18n="saveTask">保存</button>
+      </div>
+    </form>
+  </dialog>
   <dialog class="app-dialog" id="delete-dialog" aria-labelledby="delete-heading" aria-describedby="delete-description">
     <form method="dialog">
       <h2 id="delete-heading" data-i18n="deleteHeading"></h2>
@@ -175,7 +212,7 @@
   <dialog class="app-dialog" id="import-dialog" aria-labelledby="import-heading" aria-describedby="import-description">
     <form method="dialog">
       <h2 id="import-heading" data-i18n="importHeading">导入备份？</h2>
-      <p id="import-description" data-i18n="importDescription">导入会替换当前浏览器里的目标、待办和应用设置。</p>
+      <p id="import-description" data-i18n="importDescription">导入会替换当前浏览器里的目标、待办、想法种子和应用设置。</p>
       <div class="task-actions">
         <button type="submit" value="cancel" class="secondary" data-i18n="cancel" autofocus></button>
         <button type="submit" value="import" class="confirm-delete" data-i18n="replaceData">替换数据</button>
@@ -185,7 +222,7 @@
   <dialog class="app-dialog" id="update-dialog" aria-labelledby="available-update-heading" aria-describedby="update-description update-progress">
     <form method="dialog">
       <h2 id="available-update-heading"></h2>
-      <p id="update-description" data-i18n="updateDescription">更新会重新加载应用，已保存的目标、待办和设置会保留。</p>
+      <p id="update-description" data-i18n="updateDescription">更新会重新加载应用，已保存的目标、待办、想法种子和设置会保留。</p>
       <p id="update-progress" role="status"></p>
       <div class="task-actions">
         <button type="submit" class="secondary" id="update-later" data-i18n="updateLater" autofocus>稍后</button>
