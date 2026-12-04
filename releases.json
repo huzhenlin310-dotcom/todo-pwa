@@ -1,5 +1,13 @@
 [
   {
+    "version": "1.6.0",
+    "notes": {
+      "zh-CN": "应用换上石墨黑面板、暖白文字和薄荷绿按键。快速添加按钮按下时会下沉，五种重要度使用方形色标和文字。勾选待办后，「已完成」计数旁会短暂亮起像素勾和金色火花。完成动效支持离线，并遵循系统的减少动态效果设置。",
+      "ja": "アプリの配色を、グラファイトブラックのパネル、温かみのある白い文字、ミントグリーンのボタンに変更しました。クイック追加ボタンは押すと沈み込み、5 段階の重要度は四角い色マークと文字で表示します。タスクを完了すると、完了件数の横にドット絵のチェックマークと金色の火花が短く表示されます。この演出はオフラインでも表示され、システムの視差効果や動きを減らす設定に従います。",
+      "en": "The app now uses graphite panels, warm white text, and mint green buttons. The quick-add button sinks when pressed, and all five importance levels use square color markers with text labels. When you complete a task, a pixel checkmark and gold sparks briefly appear beside the completed count. The effect works offline and respects your system's reduced-motion setting."
+    }
+  },
+  {
     "version": "1.5.0",
     "notes": {
       "zh-CN": "新增待办、取消完成或撤销归档时，对应待办会淡入上滑。勾选完成时计数轻弹，若「已完成」列表已展开，勾选图标也会轻弹。切换页面、展开内容、打开菜单或对话框都有短暂过渡，快速添加按钮增加按压反馈。开启系统的减少动态效果设置时，这些动效会停用。",

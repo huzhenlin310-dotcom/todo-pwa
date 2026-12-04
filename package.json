@@ -1,6 +1,6 @@
 {
   "name": "long-term-goals-and-tasks",
-  "version": "1.5.0",
+  "version": "1.6.0",
   "private": true,
   "scripts": {
     "start": "node scripts/site.mjs serve",

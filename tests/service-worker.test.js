@@ -78,6 +78,10 @@ test('precaches the application at a GitHub Pages-style path and serves it offli
     'app-update.js?v=source', 'manifest.webmanifest']) {
     assert((await (await request(scope + file, 'same-origin')).text()).length > 0, `${file} should work offline`);
   }
+  const completionBurst = await request(`${scope}icons/completion-burst.webp`, 'same-origin');
+  assert(completionBurst, 'The completion artwork should work offline');
+  const completionBytes = Buffer.from(await completionBurst.arrayBuffer());
+  assert.equal(completionBytes.toString('ascii', 8, 12), 'WEBP');
   assert.equal(await (await request(scope)).text(), page);
   assert.equal(request(`${scope}version.json?check=123`, 'same-origin'), undefined);
   assert.equal(request('https://example.test/another-app/'), undefined);

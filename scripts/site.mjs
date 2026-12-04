@@ -15,6 +15,7 @@ const files = new Map([
   ['install-prompt.js', 'text/javascript; charset=utf-8'],
   [worker, 'text/javascript; charset=utf-8'],
   ['manifest.webmanifest', 'application/manifest+json; charset=utf-8'],
+  ['icons/completion-burst.webp', 'image/webp'],
   ['icons/icon-192.png', 'image/png'],
   ['icons/icon-512.png', 'image/png'],
   ['icons/apple-touch-icon.png', 'image/png']
