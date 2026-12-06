@@ -1,5 +1,13 @@
 [
   {
+    "version": "1.7.0",
+    "notes": {
+      "zh-CN": "界面换上暖白纸底、松绿色主按钮和暖白描边次按钮。新增首次使用的欢迎页，可从设置重看。「小格」出现在欢迎页、待办、长期目标、已完成、想法种子和待办统计，六张插画均可离线显示。「想法种子」现在可以分别填写标题（最多 20 字）和内容（最多 100 字），并可附一张照片。照片随备份导入导出，旧记录仍可读取。",
+      "ja": "画面を温かみのある紙色に変更し、メインボタンを深緑、サブボタンを白地の枠線付きにしました。初回のウェルカム画面は設定からも開けます。ウェルカム画面、やること、長期目標、完了済み、アイデアの種、統計に「小格」のイラストが登場し、6枚ともオフラインで表示できます。アイデアの種にはタイトル（20文字まで）と内容（100文字まで）を別々に入力し、写真を1枚添えられます。写真はバックアップに含まれ、以前の記録も引き続き読み込めます。",
+      "en": "The app now has warm paper backgrounds, pine-green primary buttons, and outlined secondary buttons. The first-run welcome screen can also be opened from Settings. Six Xiaoge illustrations appear on Welcome, Tasks, Long-term goals, Completed, Idea seeds, and Statistics, and all work offline. Idea seeds now have separate title and note fields (up to 20 and 100 characters) and can include one photo. Backups include photos, and older records still load."
+    }
+  },
+  {
     "version": "1.6.1",
     "notes": {
       "zh-CN": "恢复原来的浅色界面，包括浅灰背景、白色列表、蓝色按钮和五种圆形重要度色点。完成待办时恢复计数轻弹的提示。",

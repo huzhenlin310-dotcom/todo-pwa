@@ -5,6 +5,10 @@
   const priorities = ['P0', 'P1', 'P2'];
   const taskColors = ['red', 'purple', 'yellow', 'blue', 'white'];
   const ideaStages = ['seed', 'seedling', 'sunflower', 'withered'];
+  const ideaTitleLimit = 20;
+  const ideaTextLimit = 100;
+  const ideaPhotoLimit = 180_000;
+  const ideaCharacters = typeof Intl.Segmenter === 'function' ? new Intl.Segmenter() : null;
   const archiveDelay = 24 * 60 * 60 * 1000;
   const snapshotVersion = 3;
   const tagFields = ['importance', 'urgency'];
@@ -43,8 +47,26 @@
     return orderedByColor(tasks, taskColor);
   }
 
-  function makeIdeaSeed(text, color = 'white', addedAt = Date.now()) {
-    return { id: newId('seed'), text, addedAt, stage: 'seed', color };
+  function ideaTextFits(text, limit) {
+    let count = 0;
+    for (const character of ideaCharacters?.segment(text) ?? text) {
+      if (++count > limit) return false;
+    }
+    return true;
+  }
+
+  function isIdeaPhoto(photo) {
+    const prefix = 'data:image/jpeg;base64,';
+    return typeof photo === 'string' && photo.length <= ideaPhotoLimit && photo.startsWith(prefix) &&
+      (photo.length - prefix.length) % 4 === 0 && /^[A-Za-z0-9+/]+={0,2}$/.test(photo.slice(prefix.length));
+  }
+
+  function makeIdeaSeed(details, color = 'white', addedAt = Date.now()) {
+    const { text, title, photo } = typeof details === 'string' ? { text: details } : details;
+    const idea = { id: newId('seed'), text, addedAt, stage: 'seed', color };
+    if (title !== undefined) idea.title = title;
+    if (photo !== undefined) idea.photo = photo;
+    return idea;
   }
 
   function orderedIdeaSeeds(ideas) {
@@ -217,8 +239,21 @@
           !Number.isFinite(new Date(idea.addedAt).getTime()) || !registerId(idea.id, 'seed')) {
         throw new Error('Invalid idea seed');
       }
-      const { id, text, addedAt, stage, color } = idea;
-      return { id, text, addedAt, stage, color };
+      const { id, text, addedAt, stage, color, title, photo } = idea;
+      const clean = { id, text, addedAt, stage, color };
+      // Older v3 backups contain only text and may exceed the current input limit.
+      if (title !== undefined) {
+        if (typeof title !== 'string' || !title.trim() || /[\r\n]/.test(title) ||
+            !ideaTextFits(title, ideaTitleLimit) || !ideaTextFits(text, ideaTextLimit)) {
+          throw new Error('Invalid idea seed');
+        }
+        clean.title = title;
+      }
+      if (photo !== undefined) {
+        if (title === undefined || !isIdeaPhoto(photo)) throw new Error('Invalid idea seed');
+        clean.photo = photo;
+      }
+      return clean;
     });
     return Object.assign(snapshot, { goals, standaloneTasks, todayTaskIds: [...boardIds], ideaSeeds });
   }
@@ -336,7 +371,7 @@
 
   const api = { storageKey, priorities, taskColors, ideaStages, localDate, makeTask, makeGoal, exampleSnapshot,
     taskColor, orderedChecklist, taskArchiveAt, isTaskArchived, setTaskDone, restoreTask, taskStatistics,
-    makeIdeaSeed, orderedIdeaSeeds,
+    makeIdeaSeed, orderedIdeaSeeds, ideaTitleLimit, ideaTextLimit, ideaTextFits, isIdeaPhoto,
     snapshotOf, parseSnapshot, openSnapshot, createStore, StorageChangedError };
   if (typeof module === 'object' && module.exports) module.exports = api;
   else root.todoTaskStore = api;

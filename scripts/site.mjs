@@ -17,7 +17,9 @@ const files = new Map([
   ['manifest.webmanifest', 'application/manifest+json; charset=utf-8'],
   ['icons/icon-192.png', 'image/png'],
   ['icons/icon-512.png', 'image/png'],
-  ['icons/apple-touch-icon.png', 'image/png']
+  ['icons/apple-touch-icon.png', 'image/png'],
+  ...['welcome', 'tasks', 'long-term-goals', 'completed', 'idea-seeds', 'statistics']
+    .map(name => [`illustrations/${name}.webp`, 'image/webp'])
 ]);
 
 async function siteContents() {
@@ -46,7 +48,7 @@ async function siteContents() {
 
 async function build() {
   const assets = await siteContents();
-  await mkdir(new URL('icons/', output), { recursive: true });
+  await Promise.all(['icons/', 'illustrations/'].map(path => mkdir(new URL(path, output), { recursive: true })));
   await Promise.all([...assets].map(([file, contents]) => writeFile(new URL(file, output), contents)));
   console.log('Site built in _site/');
 }

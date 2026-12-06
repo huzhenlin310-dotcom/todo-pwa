@@ -1,7 +1,7 @@
 (() => {
   const { storageKey, priorities, taskColors, ideaStages, localDate, makeTask, makeGoal, exampleSnapshot,
     taskColor, orderedChecklist, taskArchiveAt, isTaskArchived, setTaskDone, restoreTask, taskStatistics,
-    makeIdeaSeed, orderedIdeaSeeds,
+    makeIdeaSeed, orderedIdeaSeeds, ideaTitleLimit, ideaTextLimit, ideaTextFits, isIdeaPhoto,
     snapshotOf, parseSnapshot, openSnapshot, createStore, StorageChangedError } = globalThis.todoTaskStore;
   const webPage = /^https?:$/.test(location.protocol);
   const store = createStore(() => localStorage, webPage ? navigator.locks : undefined);
@@ -20,6 +20,7 @@
   const status = document.querySelector('#status');
   const storageNotice = document.querySelector('#storage-notice');
   const retryStorage = document.querySelector('#retry-storage');
+  const welcomeView = document.querySelector('#welcome-view');
   const homeView = document.querySelector('#home-view');
   const goalsView = document.querySelector('#goals-view');
   const archiveView = document.querySelector('#archive-view');
@@ -46,6 +47,8 @@
   const messages = {
     'zh-CN': {
       pageTitle: '待办', language: '语言',
+      welcomeHeading: '先记下一件', welcomeTagline: '再大的事，也从一小格开始。',
+      welcomeStart: '开始记待办', viewWelcome: '欢迎页',
       goalsHeading: '长期目标', goalsLink: '长期目标', checklistHeading: '日常待办',
       emptyGoals: '还没有长期目标。', emptyPending: '还没有待办。', pendingTasks: '未完成待办',
       completedTasks: '已完成', autoArchiveHint: '完成满 24 小时后自动归档。',
@@ -66,7 +69,10 @@
       linkedTaskAdded: '已将「{value}」加入日常待办', linkedTaskRemoved: '已将「{value}」移出日常待办',
       navigation: '页面导航', home: '待办', archiveHeading: '已归档', archive: '归档', restore: '取消归档',
       otherHeading: '其他', ideaSeedsHeading: '想法种子', backToOther: '返回其他',
-      ideaText: '想法内容', ideaPrompt: '突然想到了什么？', saveIdea: '保存种子', emptyIdeas: '还没有想法种子。',
+      ideaTitle: '想法标题（最多 20 字）', ideaText: '想法内容（最多 100 字）', ideaPhoto: '照片（可选，限 1 张）',
+      ideaPhotoAlt: '想法照片', removeIdeaPhoto: '移除照片', ideaPhotoLoading: '正在处理照片…',
+      ideaPhotoError: '无法读取这张照片，请选择其他图片。', saveIdea: '保存种子', emptyIdeas: '还没有想法种子。',
+      requireIdeaTitle: '请输入想法标题', ideaTitleTooLong: '标题最多 20 字', ideaTextTooLong: '内容最多 100 字',
       ideaStage: '成长状态', seed: '种子', seedling: '幼苗', sunflower: '成年向日葵', withered: '枯萎',
       requireIdea: '请输入想法内容', ideaAdded: '已添加想法种子', editIdeaHeading: '编辑想法', ideaEdited: '已保存想法',
       removeIdea: '删除', deleteIdeaPrompt: '将永久删除想法「{value}」。', ideaDeleted: '已删除想法',
@@ -108,6 +114,8 @@
     },
     ja: {
       pageTitle: 'やること', language: '言語',
+      welcomeHeading: 'まず、ひとつ書こう', welcomeTagline: '大きなことも、小さなひとマスから。',
+      welcomeStart: 'やることリストを開く', viewWelcome: 'ウェルカム画面',
       goalsHeading: '長期目標', goalsLink: '長期目標', checklistHeading: 'やること',
       emptyGoals: '長期目標はまだありません。', emptyPending: 'タスクはまだありません。', pendingTasks: '未完了のタスク',
       completedTasks: '完了済み', autoArchiveHint: '完了から24時間後に自動でアーカイブします。',
@@ -129,7 +137,12 @@
       linkedTaskRemoved: '「{value}」をやることリストから外しました',
       navigation: 'ページナビゲーション', home: 'やること', archiveHeading: 'アーカイブ', archive: 'アーカイブ', restore: '元に戻す',
       otherHeading: 'その他', ideaSeedsHeading: 'アイデアの種', backToOther: 'その他に戻る',
-      ideaText: 'アイデアの内容', ideaPrompt: '何を思いつきましたか？', saveIdea: '種を保存', emptyIdeas: 'アイデアの種はまだありません。',
+      ideaTitle: 'タイトル（20文字まで）', ideaText: '内容（100文字まで）', ideaPhoto: '写真（任意、1枚まで）',
+      ideaPhotoAlt: 'アイデアの写真', removeIdeaPhoto: '写真を削除', ideaPhotoLoading: '写真を処理しています…',
+      ideaPhotoError: '写真を読み込めませんでした。別の画像を選んでください。',
+      saveIdea: '種を保存', emptyIdeas: 'アイデアの種はまだありません。',
+      requireIdeaTitle: 'タイトルを入力してください', ideaTitleTooLong: 'タイトルは20文字以内で入力してください',
+      ideaTextTooLong: '内容は100文字以内で入力してください',
       ideaStage: '成長段階', seed: '種', seedling: '苗', sunflower: '成長したひまわり', withered: '枯れた',
       requireIdea: 'アイデアを入力してください', ideaAdded: 'アイデアの種を追加しました', editIdeaHeading: 'アイデアを編集',
       ideaEdited: 'アイデアを保存しました', removeIdea: '削除', deleteIdeaPrompt: 'アイデア「{value}」を完全に削除します。',
@@ -173,6 +186,8 @@
     },
     en: {
       pageTitle: 'Tasks', language: 'Language',
+      welcomeHeading: 'Start with one thing', welcomeTagline: 'Even big things start with one little square.',
+      welcomeStart: 'Open my to-do list', viewWelcome: 'Welcome screen',
       goalsHeading: 'Long-term goals', goalsLink: 'Goals', checklistHeading: 'Tasks',
       emptyGoals: 'No long-term goals yet.', emptyPending: 'No pending tasks.', pendingTasks: 'Pending tasks',
       completedTasks: 'Completed', autoArchiveHint: 'Completed tasks are archived after 24 hours.',
@@ -193,7 +208,11 @@
       linkedTaskAdded: 'Added “{value}” to tasks', linkedTaskRemoved: 'Removed “{value}” from tasks',
       navigation: 'Page navigation', home: 'Tasks', archiveHeading: 'Archived', archive: 'Archive', restore: 'Restore',
       otherHeading: 'Other', ideaSeedsHeading: 'Idea seeds', backToOther: 'Back to Other',
-      ideaText: 'Idea', ideaPrompt: 'What just came to mind?', saveIdea: 'Save seed', emptyIdeas: 'No idea seeds yet.',
+      ideaTitle: 'Idea title (up to 20 characters)', ideaText: 'Idea details (up to 100 characters)',
+      ideaPhoto: 'Photo (optional, 1 maximum)', ideaPhotoAlt: 'Idea photo', removeIdeaPhoto: 'Remove photo',
+      ideaPhotoLoading: 'Processing photo…', ideaPhotoError: 'Could not read this photo. Choose another image.',
+      saveIdea: 'Save seed', emptyIdeas: 'No idea seeds yet.', requireIdeaTitle: 'Enter an idea title',
+      ideaTitleTooLong: 'Use 20 characters or fewer for the title', ideaTextTooLong: 'Use 100 characters or fewer for the details',
       ideaStage: 'Growth stage', seed: 'Seed', seedling: 'Seedling', sunflower: 'Mature sunflower', withered: 'Withered',
       requireIdea: 'Enter an idea', ideaAdded: 'Idea seed added', editIdeaHeading: 'Edit idea', ideaEdited: 'Idea saved',
       removeIdea: 'Delete', deleteIdeaPrompt: 'Permanently delete the idea “{value}”?', ideaDeleted: 'Idea deleted',
@@ -242,6 +261,7 @@
     storageReadFailed = true;
   }
   let needsInitialSave = baseline === null;
+  if (needsInitialSave && !location.hash) history.replaceState(null, '', '#welcome');
   baseline ??= exampleSnapshot();
   let { goals, checklistTasks, locale, quadrantOpen, epoch, ideaSeeds } = openSnapshot(baseline);
   let pendingSnapshot = baseline;
@@ -272,6 +292,9 @@
     });
     root.querySelectorAll('[data-i18n-placeholder]').forEach(element => {
       element.placeholder = translate(element.dataset.i18nPlaceholder);
+    });
+    root.querySelectorAll('[data-i18n-alt]').forEach(element => {
+      element.alt = translate(element.dataset.i18nAlt);
     });
   }
 
@@ -464,7 +487,7 @@
         ${goal.deadline ? '<button type="button" class="quiet-action" data-clear-deadline data-i18n="clearDeadline"></button>' : ''}
       </div>
       <label><span data-i18n="priority"></span><select name="priority">${options}</select></label>
-      <button type="submit" data-i18n="${goal.id ? 'saveGoal' : 'addGoal'}"></button>`;
+      <button type="submit" class="primary-action" data-i18n="${goal.id ? 'saveGoal' : 'addGoal'}"></button>`;
   }
 
   function taskPriorityOptions(selected) {
@@ -810,18 +833,20 @@
     const dateFormat = new Intl.DateTimeFormat(locale, { dateStyle: 'medium' });
     ideaList.innerHTML = orderedIdeaSeeds(ideaSeeds).map(idea => {
       const date = new Date(idea.addedAt);
-      const textId = `text-${idea.id}`;
+      const descriptionId = `description-${idea.id}`;
       const stages = ideaStages.map(stage => `<option value="${stage}" data-i18n="${stage}"
         ${idea.stage === stage ? 'selected' : ''}></option>`).join('');
       return `<li class="idea-row" data-idea="${idea.id}">
-        <p class="idea-text" id="${textId}">${escapeText(idea.text)}</p>
+        ${idea.title ? `<h2 class="idea-title" id="${descriptionId}">${escapeText(idea.title)}</h2>` : ''}
+        <p class="idea-text"${idea.title ? '' : ` id="${descriptionId}"`}>${escapeText(idea.text)}</p>
+        ${idea.photo ? `<img class="idea-photo" src="${escapeText(idea.photo)}" alt="${escapeText(translate('ideaPhotoAlt'))}" loading="lazy">` : ''}
         <div class="idea-meta">
           <time datetime="${date.toISOString()}">${dateFormat.format(date)}</time>
           <div class="task-actions">
-            <select class="idea-stage" data-idea-stage data-i18n-label="ideaStage" aria-describedby="${textId}">${stages}</select>
-            ${priorityControl(idea.color, `data-idea-color data-i18n-label="taskImportance" aria-describedby="${textId}"`)}
-            <button type="button" class="quiet-action" data-edit-idea data-i18n="editTask" aria-describedby="${textId}"></button>
-            <button type="button" class="danger-action" data-delete-idea data-i18n="removeIdea" aria-describedby="${textId}"></button>
+            <select class="idea-stage" data-idea-stage data-i18n-label="ideaStage" aria-describedby="${descriptionId}">${stages}</select>
+            ${priorityControl(idea.color, `data-idea-color data-i18n-label="taskImportance" aria-describedby="${descriptionId}"`)}
+            <button type="button" class="quiet-action" data-edit-idea data-i18n="editTask" aria-describedby="${descriptionId}"></button>
+            <button type="button" class="danger-action" data-delete-idea data-i18n="removeIdea" aria-describedby="${descriptionId}"></button>
           </div>
         </div>
       </li>`;
@@ -832,7 +857,7 @@
 
   function renderView(focusHeading = false) {
     const page = currentPage();
-    const views = { home: homeView, goals: goalsView, archive: archiveView, other: otherView,
+    const views = { welcome: welcomeView, home: homeView, goals: goalsView, archive: archiveView, other: otherView,
       'idea-seeds': ideaSeedsView, settings: settingsView, statistics: statisticsView };
     for (const [name, view] of Object.entries(views)) {
       const active = name === page;
@@ -855,11 +880,11 @@
 
   function currentPage() {
     const page = location.hash.slice(1);
-    return ['goals', 'archive', 'other', 'idea-seeds', 'settings', 'statistics'].includes(page) ? page : 'home';
+    return ['welcome', 'goals', 'archive', 'other', 'idea-seeds', 'settings', 'statistics'].includes(page) ? page : 'home';
   }
 
   function renderPageTitle() {
-    const titles = { home: 'pageTitle', goals: 'goalsHeading', archive: 'archiveHeading', settings: 'settingsHeading',
+    const titles = { welcome: 'welcomeHeading', home: 'pageTitle', goals: 'goalsHeading', archive: 'archiveHeading', settings: 'settingsHeading',
       other: 'otherHeading', 'idea-seeds': 'ideaSeedsHeading', statistics: 'statisticsHeading' };
     document.title = translate(titles[currentPage()]);
   }
@@ -984,7 +1009,10 @@
   }
 
   document.addEventListener('input', event => {
-    if (event.target.matches('input[name="title"], textarea[name="ideaText"]')) event.target.setCustomValidity('');
+    if (event.target.matches('input[name="title"], input[name="ideaTitle"], textarea[name="ideaText"]')) {
+      event.target.setCustomValidity('');
+      delete event.target.dataset.ideaError;
+    }
     const feedback = event.target.form?.nextElementSibling;
     if (feedback?.matches('.form-feedback') && feedback.textContent) {
       feedback.textContent = '';
@@ -1010,17 +1038,128 @@
   document.querySelector('#view-statistics').addEventListener('click', () => { location.hash = 'statistics'; });
   document.querySelector('#statistics-back').addEventListener('click', () => { location.hash = 'settings'; });
 
-  addIdeaForm.addEventListener('submit', event => {
+  function getIdeaPhoto(form) {
+    return form.querySelector('.idea-photo-preview img').getAttribute('src') ?? undefined;
+  }
+
+  function showIdeaPhoto(form, photo) {
+    const preview = form.querySelector('.idea-photo-preview');
+    const image = preview.querySelector('img');
+    if (photo) image.src = photo;
+    else image.removeAttribute('src');
+    preview.hidden = !photo;
+  }
+
+  function showIdeaPhotoNotice(form, key) {
+    const notice = form.querySelector('.idea-photo-notice');
+    if (key) notice.dataset.i18n = key;
+    else delete notice.dataset.i18n;
+    notice.textContent = key ? translate(key) : '';
+    notice.hidden = !key;
+  }
+
+  async function readIdeaPhoto(file) {
+    const url = URL.createObjectURL(file);
+    try {
+      const image = new Image();
+      image.src = url;
+      await image.decode();
+      const canvas = document.createElement('canvas');
+      const context = canvas.getContext('2d', { alpha: false });
+      for (const maxSide of [960, 480]) {
+        const scale = Math.min(1, maxSide / Math.max(image.naturalWidth, image.naturalHeight));
+        canvas.width = Math.max(1, Math.round(image.naturalWidth * scale));
+        canvas.height = Math.max(1, Math.round(image.naturalHeight * scale));
+        context.fillStyle = 'white';
+        context.fillRect(0, 0, canvas.width, canvas.height);
+        context.drawImage(image, 0, 0, canvas.width, canvas.height);
+        const photo = canvas.toDataURL('image/jpeg', 0.75);
+        if (isIdeaPhoto(photo)) return photo;
+      }
+      throw new Error('Idea photo exceeds the storage limit');
+    } finally {
+      URL.revokeObjectURL(url);
+    }
+  }
+
+  function clearIdeaFile(form) {
+    form.elements.ideaPhoto.value = '';
+    form.querySelector('[type="submit"]').disabled = false;
+    showIdeaPhotoNotice(form);
+  }
+
+  for (const form of [addIdeaForm, editIdeaForm]) {
+    const input = form.elements.ideaPhoto;
+    const submit = form.querySelector('[type="submit"]');
+    input.addEventListener('change', async () => {
+      const [file] = input.files;
+      if (!file) {
+        clearIdeaFile(form);
+        return;
+      }
+      submit.disabled = true;
+      showIdeaPhotoNotice(form, 'ideaPhotoLoading');
+      let photo;
+      try { photo = await readIdeaPhoto(file); } catch { /* Keep the previous photo if decoding fails. */ }
+      if (input.files[0] !== file) return;
+      if (photo) {
+        submit.disabled = false;
+        showIdeaPhotoNotice(form);
+        showIdeaPhoto(form, photo);
+      } else {
+        clearIdeaFile(form);
+        showIdeaPhotoNotice(form, 'ideaPhotoError');
+      }
+    });
+    form.querySelector('[data-remove-idea-photo]').addEventListener('click', () => {
+      clearIdeaFile(form);
+      showIdeaPhoto(form);
+      input.focus();
+    });
+  }
+
+  function loadIdeaForm(form, idea) {
+    form.reset();
+    clearIdeaFile(form);
+    showIdeaPhoto(form, idea?.photo);
+    const { ideaTitle, ideaText } = form.elements;
+    ideaTitle.value = idea?.title ?? '';
+    ideaText.value = idea?.text ?? '';
+    for (const input of [ideaTitle, ideaText]) {
+      input.setCustomValidity('');
+      delete input.dataset.ideaError;
+    }
+  }
+
+  function validateIdeaField(input, limit, requiredMessage, limitMessage) {
+    const value = input.value.trim();
+    const error = !value ? requiredMessage : !ideaTextFits(value, limit) ? limitMessage : '';
+    if (!error) return value;
+    input.dataset.ideaError = error;
+    input.setCustomValidity(translate(error));
+    input.reportValidity();
+    return null;
+  }
+
+  function readIdeaForm(form) {
+    if (form.querySelector('[type="submit"]').disabled) return null;
+    const { ideaTitle, ideaText } = form.elements;
+    const title = validateIdeaField(ideaTitle, ideaTitleLimit, 'requireIdeaTitle', 'ideaTitleTooLong');
+    if (!title) return null;
+    const text = validateIdeaField(ideaText, ideaTextLimit, 'requireIdea', 'ideaTextTooLong');
+    return text ? { title, text, photo: getIdeaPhoto(form) } : null;
+  }
+
+  addIdeaForm.addEventListener('submit', async event => {
     event.preventDefault();
-    const input = addIdeaForm.elements.ideaText;
-    const text = requireText(input, 'requireIdea');
-    if (!text) return;
-    ideaSeeds.push(makeIdeaSeed(text, addIdeaForm.elements.importance.value));
-    saveState();
+    const details = readIdeaForm(addIdeaForm);
+    if (!details) return;
+    ideaSeeds.push(makeIdeaSeed(details, addIdeaForm.elements.importance.value));
+    const saved = saveState();
     renderIdeaSeeds();
-    addIdeaForm.reset();
-    input.focus();
-    status.textContent = translate('ideaAdded');
+    loadIdeaForm(addIdeaForm);
+    addIdeaForm.elements.ideaTitle.focus();
+    if (await saved) status.textContent = translate('ideaAdded');
   });
 
   ideaList.addEventListener('change', event => {
@@ -1046,12 +1185,10 @@
     const idea = ideaSeeds.find(entry => entry.id === button.closest('[data-idea]').dataset.idea);
     if (button.hasAttribute('data-edit-idea')) {
       editingIdea = idea;
-      const input = editIdeaForm.elements.ideaText;
-      input.setCustomValidity('');
-      input.value = idea.text;
+      loadIdeaForm(editIdeaForm, idea);
       editIdeaDialog.showModal();
     } else {
-      const firstLine = idea.text.split('\n', 1)[0];
+      const firstLine = idea.title ?? idea.text.split('\n', 1)[0];
       const excerpt = firstLine.length > 80 ? `${firstLine.slice(0, 80)}…` : firstLine;
       confirmDeletion(idea, 'idea', button, 'deleteIdeaPrompt', excerpt);
     }
@@ -1059,22 +1196,24 @@
 
   document.querySelector('#cancel-edit-idea').addEventListener('click', () => editIdeaDialog.close());
 
-  editIdeaForm.addEventListener('submit', event => {
+  editIdeaForm.addEventListener('submit', async event => {
     event.preventDefault();
-    const text = requireText(editIdeaForm.elements.ideaText, 'requireIdea');
-    if (!text || !editingIdea) return;
-    if (text !== editingIdea.text) {
-      editingIdea.text = text;
-      saveState();
-      renderIdeaSeeds();
-      status.textContent = translate('ideaEdited');
-    }
+    if (!editingIdea) return;
+    const details = readIdeaForm(editIdeaForm);
+    if (!details) return;
     editIdeaDialog.close();
+    if (Object.entries(details).every(([field, value]) => editingIdea[field] === value)) return;
+    Object.assign(editingIdea, details);
+    if (!details.photo) delete editingIdea.photo;
+    const saved = saveState();
+    renderIdeaSeeds();
+    if (await saved) status.textContent = translate('ideaEdited');
   });
 
   editIdeaDialog.addEventListener('close', () => {
     const idea = editingIdea;
     editingIdea = undefined;
+    loadIdeaForm(editIdeaForm);
     if (idea && !ideaSeedsView.hidden) {
       ideaList.querySelector(`[data-idea="${idea.id}"] [data-edit-idea]`)?.focus({ preventScroll: true });
     }
@@ -1189,7 +1328,7 @@
         ideaSeeds.splice(ideaSeeds.indexOf(deletion.item), 1);
         saveState();
         renderIdeaSeeds();
-        if (!ideaSeedsView.hidden) addIdeaForm.elements.ideaText.focus({ preventScroll: true });
+        if (!ideaSeedsView.hidden) addIdeaForm.elements.ideaTitle.focus({ preventScroll: true });
         status.textContent = translate('ideaDeleted');
       } else if (!ideaSeedsView.hidden) {
         deletion.returnFocus.focus({ preventScroll: true });
@@ -1357,8 +1496,8 @@
     document.querySelectorAll('input[name="title"]').forEach(input => {
       if (input.validity.customError) input.setCustomValidity(translate('requireTitle'));
     });
-    document.querySelectorAll('textarea[name="ideaText"]').forEach(input => {
-      if (input.validity.customError) input.setCustomValidity(translate('requireIdea'));
+    document.querySelectorAll('[data-idea-error]').forEach(input => {
+      input.setCustomValidity(translate(input.dataset.ideaError));
     });
     renderCountdowns();
   }
@@ -1405,10 +1544,13 @@
   });
 
   async function prepareReload() {
-    const draftFields = document.querySelectorAll('#task-title, #idea-text, .add-step input, .goal-form input, .goal-form select');
+    const draftFields = document.querySelectorAll('#task-title, #idea-title, #idea-text, #idea-photo, .add-step input, .goal-form input, .goal-form select');
     const hasDraft = [...draftFields].some(field => field.matches('select')
       ? !field.selectedOptions[0]?.defaultSelected : field.value !== field.defaultValue || field.validity.badInput);
-    if (hasDraft || (editIdeaDialog.open && editIdeaForm.elements.ideaText.value !== editingIdea.text)) return 'updateDraft';
+    const { ideaTitle, ideaText, ideaPhoto } = editIdeaForm.elements;
+    const hasIdeaEdit = editIdeaDialog.open && editingIdea && (ideaTitle.value !== (editingIdea.title ?? '') ||
+      ideaText.value !== editingIdea.text || ideaPhoto.files.length || getIdeaPhoto(editIdeaForm) !== editingIdea.photo);
+    if (hasDraft || getIdeaPhoto(addIdeaForm) || hasIdeaEdit) return 'updateDraft';
     if (importing || ((needsInitialSave || pendingSnapshot !== baseline || saveInProgress) && !await flushSavings())) {
       return 'updateSaveFailed';
     }

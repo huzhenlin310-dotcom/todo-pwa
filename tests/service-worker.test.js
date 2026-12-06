@@ -74,6 +74,16 @@ test('precaches the application at a GitHub Pages-style path and serves it offli
   offline = true;
   const page = await (await request(`${scope}index.html?launch=1`)).text();
   assert.match(page, /<link rel="manifest" href="\.\/manifest\.webmanifest">/);
+  const illustrations = [...page.matchAll(/<img class="screen-illustration\b[^>]*\bsrc="([^"]+)"/g)]
+    .map(([, src]) => src);
+  assert.equal(new Set(illustrations).size, 6, 'Each illustrated view has its own asset');
+  for (const src of illustrations) {
+    assert.match(src, /\.webp\?v=source$/);
+    const response = await request(new URL(src, scope).href, 'same-origin');
+    assert(response, `${src} should work offline`);
+    const bytes = Buffer.from(await response.arrayBuffer());
+    assert.equal(bytes.toString('ascii', 8, 12), 'WEBP');
+  }
   for (const file of ['styles.css?v=source', 'app.js?v=source', 'task-store.js?v=source', 'install-prompt.js?v=source',
     'app-update.js?v=source', 'manifest.webmanifest']) {
     assert((await (await request(scope + file, 'same-origin')).text()).length > 0, `${file} should work offline`);

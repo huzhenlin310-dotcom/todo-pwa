@@ -111,6 +111,34 @@ test('saves a multiline idea and restores its creation time, stage, and importan
   assert.deepEqual(openSnapshot(tab.read()).ideaSeeds, []);
 });
 
+test('keeps a title and a single photo with the idea across storage and backup restore', async () => {
+  const photo = 'data:image/jpeg;base64,/9j/2Q==';
+  const seed = makeIdeaSeed({ title: '拍照点子', text: '找一处新角度', photo }, 'blue', 500);
+  const withoutPhoto = makeIdeaSeed({ title: '文字点子', text: '只有文字' });
+  const tab = memory().openTab();
+  const before = tab.read();
+  await tab.commit(before, snapshotOf({ ...openSnapshot(before), ideaSeeds: [seed, withoutPhoto] }));
+  await tab.replace(parseSnapshot(JSON.stringify(tab.read())));
+  assert.deepEqual(tab.read().ideaSeeds[0], {
+    id: seed.id, title: '拍照点子', text: '找一处新角度', photo, addedAt: 500, stage: 'seed', color: 'blue'
+  });
+  assert.equal(tab.read().ideaSeeds[1].photo, undefined);
+});
+
+test('validates new idea fields while preserving unrestricted text from old backups', () => {
+  const idea = { id: 'seed-1', title: '🌻'.repeat(20), text: '想'.repeat(100), addedAt: 1, stage: 'seed', color: 'white' };
+  const legacy = { id: 'seed-2', text: '旧想法\n'.repeat(50), addedAt: 2, stage: 'seed', color: 'white' };
+  const readIdeas = (...ideaSeeds) => parseSnapshot(JSON.stringify({ ...oldSnapshot, version: 3, ideaSeeds })).ideaSeeds;
+  assert.deepEqual(readIdeas(idea, legacy), [idea, legacy]);
+  for (const fields of [
+    { title: '🌻'.repeat(21) }, { title: ' ' }, { title: '标题\n第二行' }, { text: '想'.repeat(101) },
+    { photo: ['data:image/jpeg;base64,/9j/2Q=='] }, { photo: 'https://example.com/photo.jpg' },
+    { photo: `data:image/jpeg;base64,${'AAAA'.repeat(50_000)}` }
+  ]) {
+    assert.throws(() => readIdeas({ ...idea, ...fields }), /Invalid idea seed/);
+  }
+});
+
 test('orders ideas by task colors, then by newest creation time regardless of stage', () => {
   const ideas = [
     { text: 'Older red', color: 'red', addedAt: 10, stage: 'sunflower' },
