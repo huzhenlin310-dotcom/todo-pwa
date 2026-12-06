@@ -620,7 +620,6 @@
     if (completedCount.textContent !== count) {
       if (showFeedback && completed.length) {
         const value = document.createElement('span');
-        if (feedbackTask.done) value.className = 'completion-score';
         value.textContent = count;
         completedCount.replaceChildren(value);
       } else {

@@ -1,5 +1,13 @@
 [
   {
+    "version": "1.6.1",
+    "notes": {
+      "zh-CN": "恢复原来的浅色界面，包括浅灰背景、白色列表、蓝色按钮和五种圆形重要度色点。完成待办时恢复计数轻弹的提示。",
+      "ja": "ライトテーマに戻しました。薄いグレーの背景、白いリスト、青いボタン、5 色の丸い重要度マークが復活します。タスクを完了すると、完了件数が軽く弾みます。",
+      "en": "Restored the original light theme with a pale gray background, white lists, blue buttons, and five round importance markers. The completed count gives a small bounce when you finish a task."
+    }
+  },
+  {
     "version": "1.6.0",
     "notes": {
       "zh-CN": "应用换上石墨黑面板、暖白文字和薄荷绿按键。快速添加按钮按下时会下沉，五种重要度使用方形色标和文字。勾选待办后，「已完成」计数旁会短暂亮起像素勾和金色火花。完成动效支持离线，并遵循系统的减少动态效果设置。",
