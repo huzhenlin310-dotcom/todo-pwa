@@ -48,15 +48,22 @@
     return task.taskPriority ?? 'white';
   }
 
-  function orderedByColor(entries, colorOf) {
+  function orderedByColor(entries, colorOf, compareWithinColor) {
     // The saved order breaks timestamp ties and preserves the addition order of legacy entries.
     return [...entries].reverse().sort((first, second) =>
       taskColors.indexOf(colorOf(first)) - taskColors.indexOf(colorOf(second)) ||
+      compareWithinColor?.(first, second) ||
       (second.addedAt ?? 0) - (first.addedAt ?? 0));
   }
 
-  function orderedChecklist(tasks) {
-    return orderedByColor(tasks, taskColor);
+  function compareTaskDeadlines(first, second) {
+    if (!first.deadline) return second.deadline ? 1 : 0;
+    if (!second.deadline) return -1;
+    return first.deadline.localeCompare(second.deadline);
+  }
+
+  function orderedChecklist(tasks, { byDeadline = false } = {}) {
+    return orderedByColor(tasks, taskColor, byDeadline ? compareTaskDeadlines : undefined);
   }
 
   function ideaTextFits(text, limit) {

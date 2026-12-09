@@ -1,5 +1,13 @@
 [
   {
+    "version": "1.8.1",
+    "notes": {
+      "zh-CN": "首页未完成待办先按重要度排序（红、紫、黄、蓝、白）。同色内，截止日期越早越靠前，逾期最久的排最前，无期限的排最后。截止日期相同或都无期限时，较新添加的排在前面。",
+      "ja": "ホームの未完了タスクは、まず重要度の色（赤、紫、黄、青、白）順に並びます。同じ色では期限が早い順で、期限を最も過ぎたタスクが先頭、期限のないタスクが最後になります。期限が同じ場合や、どちらも期限がない場合は、追加が新しい順に並びます。",
+      "en": "Open tasks on the home screen sort first by importance color: red, purple, yellow, blue, then white. Within each color, the earliest due dates come first, with the longest-overdue tasks at the top and undated tasks at the bottom. Tasks with the same due date or no due date sort newest first."
+    }
+  },
+  {
     "version": "1.8.0",
     "notes": {
       "zh-CN": "待办和长期目标下的子待办都可以单独设置、修改或清除截止日期。无期限的词条保持纯白。有期限的词条会显示剩余天数，越临近截止，渐变色就越向右铺开。截止当天铺满整行，逾期后整行变为浅红并显示逾期天数。完成待办后隐藏倒计时和渐变。截止日期随备份导入和导出。",

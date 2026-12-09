@@ -626,7 +626,7 @@
     const pending = [];
     const completed = [];
     nextArchiveAt = Infinity;
-    for (const task of orderedChecklist(checklistTasks)) {
+    for (const task of checklistTasks) {
       const archiveAt = taskArchiveAt(task);
       if (archiveAt <= now) continue;
       if (task.done) {
@@ -643,8 +643,8 @@
     const sibling = row && (row.nextElementSibling ?? row.previousElementSibling);
     const selector = focused.matches('select') ? 'select' : focused.matches('summary') ? 'summary' : 'input';
 
-    checklistRoot.innerHTML = pending.map(task => taskRow(task)).join('');
-    completedRoot.innerHTML = completed.map(task => taskRow(task)).join('');
+    checklistRoot.innerHTML = orderedChecklist(pending, { byDeadline: true }).map(task => taskRow(task)).join('');
+    completedRoot.innerHTML = orderedChecklist(completed).map(task => taskRow(task)).join('');
     localize(checklistRoot);
     localize(completedRoot);
     renderCountdowns(homeView);

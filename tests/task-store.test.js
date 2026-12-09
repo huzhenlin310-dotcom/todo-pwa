@@ -371,6 +371,24 @@ test('orders five colors and uses the original addition time after a priority ch
     ['Newer red', 'Yellow', 'Older red']);
 });
 
+test('orders pending tasks by color, then earliest deadline, then newest addition', () => {
+  const { orderedChecklist } = require('../task-store.js');
+  const tasks = [
+    { title: 'Older red due soon', taskPriority: 'red', deadline: '2026-12-10', addedAt: 10 },
+    { title: 'Red due later', taskPriority: 'red', deadline: '2026-12-30', addedAt: 80 },
+    { title: 'Purple overdue', taskPriority: 'purple', deadline: '2026-12-01', addedAt: 50 },
+    { title: 'Newest red without deadline', taskPriority: 'red', addedAt: 90 },
+    { title: 'Newer red due soon', taskPriority: 'red', deadline: '2026-12-10', addedAt: 40 },
+    { title: 'Red overdue', taskPriority: 'red', deadline: '2026-12-08', addedAt: 20 },
+    { title: 'Red overdue longer', taskPriority: 'red', deadline: '2026-12-07', addedAt: 30 }
+  ];
+  assert.deepEqual(orderedChecklist(tasks, { byDeadline: true }).map(task => task.title), [
+    'Red overdue longer', 'Red overdue', 'Newer red due soon', 'Older red due soon', 'Red due later',
+    'Newest red without deadline', 'Purple overdue'
+  ]);
+  assert.equal(orderedChecklist(tasks)[0].title, 'Newest red without deadline');
+});
+
 test('archives at the 24-hour boundary and starts a fresh window after re-completion', () => {
   const { isTaskArchived, setTaskDone } = require('../task-store.js');
   const hour = 60 * 60 * 1000;
