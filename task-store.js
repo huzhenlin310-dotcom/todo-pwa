@@ -28,8 +28,20 @@
     return `${prefix}-${((high & 0x7ffff) + 0x80000) * 2 ** 32 + low}`;
   }
 
-  function makeTask(title, goalId = null) {
-    return { id: newId('task'), title, goalId, done: false };
+  function validTaskDeadline(value) {
+    if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value) || value.startsWith('0000')) return false;
+    const date = new Date(value);
+    return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === value;
+  }
+
+  function makeTask(title, goalId = null, deadline = '') {
+    const task = { id: newId('task'), title, goalId, done: false };
+    if (validTaskDeadline(deadline)) task.deadline = deadline;
+    return task;
+  }
+
+  function taskDeadlineProgress(days) {
+    return Math.max(14, 100 - Math.max(0, days) * 14);
   }
 
   function taskColor(task) {
@@ -197,6 +209,7 @@
       }
       if (task.checklistArchived === true) clean.checklistArchived = true;
       if (taskColors.includes(task.taskPriority)) clean.taskPriority = task.taskPriority;
+      if (validTaskDeadline(task.deadline)) clean.deadline = task.deadline;
       if (Number.isSafeInteger(task.addedAt) && task.addedAt >= 0) clean.addedAt = task.addedAt;
       if (task.done && Number.isSafeInteger(task.completedAt) && task.completedAt >= 0) {
         clean.completedAt = task.completedAt;
@@ -370,7 +383,7 @@
   }
 
   const api = { storageKey, priorities, taskColors, ideaStages, localDate, makeTask, makeGoal, exampleSnapshot,
-    taskColor, orderedChecklist, taskArchiveAt, isTaskArchived, setTaskDone, restoreTask, taskStatistics,
+    taskColor, orderedChecklist, taskArchiveAt, isTaskArchived, setTaskDone, restoreTask, taskStatistics, taskDeadlineProgress,
     makeIdeaSeed, orderedIdeaSeeds, ideaTitleLimit, ideaTextLimit, ideaTextFits, isIdeaPhoto,
     snapshotOf, parseSnapshot, openSnapshot, createStore, StorageChangedError };
   if (typeof module === 'object' && module.exports) module.exports = api;

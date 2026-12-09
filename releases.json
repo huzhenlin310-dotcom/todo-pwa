@@ -1,5 +1,13 @@
 [
   {
+    "version": "1.8.0",
+    "notes": {
+      "zh-CN": "待办和长期目标下的子待办都可以单独设置、修改或清除截止日期。无期限的词条保持纯白。有期限的词条会显示剩余天数，越临近截止，渐变色就越向右铺开。截止当天铺满整行，逾期后整行变为浅红并显示逾期天数。完成待办后隐藏倒计时和渐变。截止日期随备份导入和导出。",
+      "ja": "タスクと長期目標のサブタスクごとに、期限を設定・変更・解除できるようになりました。期限のない行は白のままです。期限がある行には残り日数が表示され、期限が近づくにつれてグラデーションが左から右へ広がります。期限当日は行全体が色づき、期限を過ぎると行が淡い赤に変わり、超過日数が表示されます。完了したタスクでは日数とグラデーションが非表示になります。期限はバックアップの書き出しと読み込みにも対応しています。",
+      "en": "Set, change, or clear a due date for each task or long-term goal subtask. Rows without a due date stay white. Rows with a due date show the days remaining and fill with a gradient from left to right as the date approaches. The gradient fills the row on the due date and turns pale red afterward, with a label showing the days overdue. Completing a task hides the countdown and gradient. Due dates are included in backup exports and imports."
+    }
+  },
+  {
     "version": "1.7.0",
     "notes": {
       "zh-CN": "界面换上暖白纸底、松绿色主按钮和暖白描边次按钮。新增首次使用的欢迎页，可从设置重看。「小格」出现在欢迎页、待办、长期目标、已完成、想法种子和待办统计，六张插画均可离线显示。「想法种子」现在可以分别填写标题（最多 20 字）和内容（最多 100 字），并可附一张照片。照片随备份导入导出，旧记录仍可读取。",

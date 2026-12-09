@@ -1,6 +1,6 @@
 (() => {
   const { storageKey, priorities, taskColors, ideaStages, localDate, makeTask, makeGoal, exampleSnapshot,
-    taskColor, orderedChecklist, taskArchiveAt, isTaskArchived, setTaskDone, restoreTask, taskStatistics,
+    taskColor, orderedChecklist, taskArchiveAt, isTaskArchived, setTaskDone, restoreTask, taskStatistics, taskDeadlineProgress,
     makeIdeaSeed, orderedIdeaSeeds, ideaTitleLimit, ideaTextLimit, ideaTextFits, isIdeaPhoto,
     snapshotOf, parseSnapshot, openSnapshot, createStore, StorageChangedError } = globalThis.todoTaskStore;
   const webPage = /^https?:$/.test(location.protocol);
@@ -34,6 +34,8 @@
   const editTaskDialog = document.querySelector('#edit-task-dialog');
   const editTaskForm = editTaskDialog.querySelector('form');
   const editTaskInput = editTaskForm.elements.title;
+  const editTaskDeadline = editTaskForm.elements.deadline;
+  const clearTaskDeadline = editTaskForm.querySelector('[data-clear-deadline]');
   const ideaList = document.querySelector('#idea-list');
   const addIdeaForm = document.querySelector('#add-idea');
   const editIdeaDialog = document.querySelector('#edit-idea-dialog');
@@ -523,7 +525,7 @@
       data-i18n-value="${escapeText(item.title)}"></button>`;
   }
 
-  function taskContent(task, origin, archived = false) {
+  function taskContent(task, origin, { archived = false, deadlineLabel = '' } = {}) {
     const title = escapeText(task.title);
     return `<div class="task-content">
       <label class="task-toggle">
@@ -533,6 +535,7 @@
       <span class="task-text">
         <span class="task-title">${title}</span>
         ${origin ? `<span class="source" data-i18n="source" data-i18n-value="${escapeText(origin.title)}"></span>` : ''}
+        ${deadlineLabel}
       </span>
     </div>`;
   }
@@ -547,14 +550,17 @@
   function taskRow(task, inGoal = false) {
     const origin = inGoal ? null : goals.find(goal => goal.id === task.goalId);
     const inChecklist = inGoal && checklistTasks.includes(task);
-    const actions = inGoal
+    const deadlineLabel = task.deadline
+      ? `<time class="countdown task-countdown" datetime="${task.deadline}"></time>`
+      : '';
+    const edit = `<button type="button" data-edit-task="${task.id}" data-i18n="editTask"></button>`;
+    const controls = inGoal
       ? `<button type="button" class="secondary" data-plan="${task.id}" data-i18n="${planMessage(task, inChecklist)}"
-        ${!inChecklist && task.done ? 'disabled' : ''}></button>`
-      : `<div class="row-actions">${taskPriorityControl(task)}${taskMenu(task,
-        `<button type="button" data-edit-task="${task.id}" data-i18n="editTask"></button>${archiveButton('archive', 'task', task)}`)}</div>`;
+        ${!inChecklist && task.done ? 'disabled' : ''}></button>${taskMenu(task, edit)}`
+      : `${deadlineLabel}${taskPriorityControl(task)}${taskMenu(task, edit + archiveButton('archive', 'task', task))}`;
     return `<li class="task ${inGoal ? 'goal-task' : 'checklist-task'}" data-row-task="${task.id}">
-      ${taskContent(task, origin)}
-      ${actions}
+      ${taskContent(task, origin, { deadlineLabel: inGoal ? deadlineLabel : '' })}
+      <div class="row-actions">${controls}</div>
     </li>`;
   }
 
@@ -562,6 +568,7 @@
     const steps = card.querySelector('.steps');
     steps.innerHTML = goal.steps.map(task => taskRow(task, true)).join('');
     localize(steps);
+    renderCountdowns(steps);
   }
 
   function goalSummary(goal) {
@@ -588,6 +595,9 @@
           <label class="visually-hidden" for="step-${goal.id}" data-i18n="stepPrompt"></label>
           <input id="step-${goal.id}" name="title" maxlength="160" data-i18n-placeholder="stepPrompt" required>
           <button type="submit" class="secondary" data-i18n="addStep"></button>
+          <label class="task-deadline-field">
+            <span data-i18n="deadline"></span><input type="date" name="deadline" max="9999-12-31">
+          </label>
         </form>
         <label class="note-label" for="note-${goal.id}" data-i18n="goalNote"></label>
         <textarea id="note-${goal.id}" data-i18n-placeholder="notePrompt"></textarea>
@@ -598,7 +608,7 @@
     card.querySelector('textarea').value = goal.note;
     localize(card);
     renderSteps(goal, card);
-    renderCountdowns(card);
+    renderCountdowns(card.querySelector('summary'));
   }
 
   function appendGoal(goal) {
@@ -637,6 +647,7 @@
     completedRoot.innerHTML = completed.map(task => taskRow(task)).join('');
     localize(checklistRoot);
     localize(completedRoot);
+    renderCountdowns(homeView);
     document.querySelector('#no-tasks').hidden = pending.length > 0;
     const count = new Intl.NumberFormat(locale).format(completed.length);
     const showFeedback = feedbackTask && !homeView.hidden;
@@ -748,7 +759,7 @@
       ${taskMenu(task, archiveButton('restore', 'task', task) + archiveButton('delete', 'task', task))}
     </div>`;
     return `<li class="task archive-task" data-row-task="${task.id}">
-      ${taskContent(task, origin, true)}
+      ${taskContent(task, origin, { archived: true })}
       ${actions}
     </li>`;
   }
@@ -1254,14 +1265,18 @@
     }
   });
 
-  homeView.addEventListener('click', event => {
+  document.addEventListener('click', event => {
     const button = event.target.closest('[data-edit-task]');
     if (!button || editTaskDialog.open) return;
-    const task = checklistTasks.find(item => item.id === button.dataset.editTask);
+    const card = button.closest('[data-goal]');
+    const tasks = card ? goals.find(goal => goal.id === card.dataset.goal)?.steps : checklistTasks;
+    const task = tasks?.find(item => item.id === button.dataset.editTask);
     if (!task) return;
     editingTask = task;
     editTaskInput.setCustomValidity('');
     editTaskInput.value = task.title;
+    editTaskDeadline.value = task.deadline ?? '';
+    clearTaskDeadline.hidden = !editTaskDeadline.value;
     button.closest('.task-menu').open = false;
     editTaskDialog.showModal();
     editTaskInput.select();
@@ -1269,12 +1284,28 @@
 
   document.querySelector('#cancel-edit-task').addEventListener('click', () => editTaskDialog.close());
 
+  editTaskDeadline.addEventListener('input', () => {
+    clearTaskDeadline.hidden = !editTaskDeadline.value;
+  });
+
+  document.addEventListener('click', event => {
+    const button = event.target.closest('button[data-clear-deadline]');
+    if (!button) return;
+    const deadline = button.form.elements.deadline;
+    deadline.value = '';
+    deadline.focus();
+    if (button === clearTaskDeadline) button.hidden = true;
+  });
+
   editTaskForm.addEventListener('submit', event => {
     event.preventDefault();
     const title = requireTitle(editTaskInput);
     if (!title || !editingTask) return;
-    if (title !== editingTask.title) {
+    const deadline = editTaskDeadline.value;
+    if (title !== editingTask.title || deadline !== (editingTask.deadline ?? '')) {
       editingTask.title = title;
+      if (deadline) editingTask.deadline = deadline;
+      else delete editingTask.deadline;
       saveState();
       renderChecklist();
       const card = goalsRoot.querySelector(`[data-goal="${editingTask.goalId}"]`);
@@ -1287,9 +1318,12 @@
   editTaskDialog.addEventListener('close', () => {
     const task = editingTask;
     editingTask = undefined;
-    if (!task || homeView.hidden) return;
-    const trigger = homeView.querySelector(`[data-row-task="${task.id}"] .task-menu > summary`);
-    (trigger?.getClientRects().length ? trigger : addTaskForm.elements.title).focus({ preventScroll: true });
+    if (!task) return;
+    const view = homeView.hidden ? goalsView : homeView;
+    if (view.hidden) return;
+    const trigger = view.querySelector(`[data-row-task="${task.id}"] .task-menu > summary`);
+    const fallback = view === homeView ? addTaskForm.elements.title : view.querySelector('h1');
+    (trigger?.getClientRects().length ? trigger : fallback).focus({ preventScroll: true });
   });
 
   function confirmDeletion(item, type, returnFocus, prompt, value = item.title) {
@@ -1370,7 +1404,7 @@
     const input = form.elements.title;
     const title = requireTitle(input);
     if (!title) return;
-    const task = makeTask(title);
+    const task = makeTask(title, null, form.elements.deadline.value);
     task.taskPriority = form.elements.importance.value;
     task.addedAt = Date.now();
     checklistTasks.push(task);
@@ -1394,7 +1428,7 @@
     if (form.matches('.add-step')) {
       const title = requireTitle(form.elements.title);
       if (!title) return;
-      goal.steps.push(makeTask(title, goal.id));
+      goal.steps.push(makeTask(title, goal.id, form.elements.deadline.value));
       saveState();
       renderSteps(goal, card);
       form.reset();
@@ -1409,14 +1443,8 @@
   });
 
   goalsRoot.addEventListener('click', event => {
-    const button = event.target.closest('button[data-plan], button[data-clear-deadline]');
+    const button = event.target.closest('button[data-plan]');
     if (!button) return;
-    if (button.hasAttribute('data-clear-deadline')) {
-      const deadline = button.form.elements.deadline;
-      deadline.value = '';
-      deadline.focus();
-      return;
-    }
     const goal = goals.find(item => item.id === button.closest('.goal').dataset.goal);
     const task = goal.steps.find(step => step.id === button.dataset.plan);
     const index = checklistTasks.indexOf(task);
@@ -1479,7 +1507,13 @@
       const days = Math.round((deadline - today) / 86_400_000);
       label.textContent = Number.isFinite(days) ? countdown(days) : label.dateTime;
       label.title = Number.isFinite(days) ? dateFormat.format(deadline) : label.dateTime;
-      label.toggleAttribute('data-due', days <= 0);
+      const task = label.closest('.task');
+      label.toggleAttribute('data-due', task ? days < 0 : days <= 0);
+      if (task && Number.isFinite(days)) {
+        task.style.setProperty('--deadline-progress', `${taskDeadlineProgress(days)}%`);
+        task.dataset.deadlinePhase = days > 3 ? 'later' : days > 1 ? 'upcoming'
+          : days > 0 ? 'soon' : days === 0 ? 'today' : 'overdue';
+      }
     });
   }
 
@@ -1544,13 +1578,15 @@
   });
 
   async function prepareReload() {
-    const draftFields = document.querySelectorAll('#task-title, #idea-title, #idea-text, #idea-photo, .add-step input, .goal-form input, .goal-form select');
+    const draftFields = document.querySelectorAll('#task-title, #add-task input[type="date"], #idea-title, #idea-text, #idea-photo, .add-step input, .goal-form input, .goal-form select');
     const hasDraft = [...draftFields].some(field => field.matches('select')
       ? !field.selectedOptions[0]?.defaultSelected : field.value !== field.defaultValue || field.validity.badInput);
     const { ideaTitle, ideaText, ideaPhoto } = editIdeaForm.elements;
     const hasIdeaEdit = editIdeaDialog.open && editingIdea && (ideaTitle.value !== (editingIdea.title ?? '') ||
       ideaText.value !== editingIdea.text || ideaPhoto.files.length || getIdeaPhoto(editIdeaForm) !== editingIdea.photo);
-    if (hasDraft || getIdeaPhoto(addIdeaForm) || hasIdeaEdit) return 'updateDraft';
+    const hasTaskEdit = editTaskDialog.open && editingTask && (editTaskInput.value !== editingTask.title ||
+      editTaskDeadline.value !== (editingTask.deadline ?? '') || editTaskDeadline.validity.badInput);
+    if (hasDraft || hasTaskEdit || getIdeaPhoto(addIdeaForm) || hasIdeaEdit) return 'updateDraft';
     if (importing || ((needsInitialSave || pendingSnapshot !== baseline || saveInProgress) && !await flushSavings())) {
       return 'updateSaveFailed';
     }

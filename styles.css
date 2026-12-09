@@ -350,9 +350,18 @@ details[open] > summary > .arrow::before { transform: translateY(-2px) rotate(45
 
 .add-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--space-2); }
 .quick-add { margin-block-end: var(--space-3); }
-/* The entry remains a single-line form; only the optional color picker spans the second row. */
 .quick-add > :is(input, button) { min-height: max(var(--control), 3rem); }
 .quick-add > button { min-width: max(var(--control), 4rem); }
+.task-deadline-field {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+  color: var(--muted);
+  font-size: var(--caption);
+}
+.task-deadline-field input { max-width: 100%; }
 .priority-picker { grid-column: 1 / -1; min-width: 0; margin: 0; padding: 0; border: 0; }
 .priority-picker legend { margin-block-end: var(--space-1); padding: 0; color: var(--muted); font-size: var(--caption); }
 .priority-choices { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: var(--space-1); max-width: 25rem; }
@@ -410,6 +419,30 @@ details[open] > summary > .arrow::before { transform: translateY(-2px) rotate(45
 .task + .task { border-block-start: 1px solid var(--line); }
 .steps .task, .goal-body .archive-task { padding-inline: 0; }
 
+:is(.checklist-task, .goal-task) { background-color: #fff; }
+#checklist-tasks > .task:first-child {
+  border-start-start-radius: var(--group-radius);
+  border-start-end-radius: var(--group-radius);
+}
+#checklist-tasks > .task:last-child {
+  border-end-start-radius: var(--group-radius);
+  border-end-end-radius: var(--group-radius);
+}
+.task[data-deadline-phase]:not(:has(.task-toggle input:checked)) {
+  background-image: linear-gradient(90deg, var(--deadline-tint), var(--deadline-edge));
+  background-size: var(--deadline-progress) 100%;
+  background-repeat: no-repeat;
+}
+[data-deadline-phase="later"] { --deadline-tint: #d5e9da; --deadline-edge: #f8fcf8; }
+[data-deadline-phase="upcoming"] { --deadline-tint: #f5e3ac; --deadline-edge: #fffbeb; }
+[data-deadline-phase="soon"] { --deadline-tint: #f8d5aa; --deadline-edge: #fff5e8; }
+[data-deadline-phase="today"] { --deadline-tint: #f3c4a2; --deadline-edge: #fff0df; }
+[data-deadline-phase="overdue"] { --deadline-tint: #f2c6c4; --deadline-edge: #fff1ef; }
+.task:has(.task-toggle input:checked) .task-countdown { display: none; }
+.checklist-task .task-countdown { max-width: clamp(4rem, 22vw, 8rem); margin-inline-end: var(--space-1); }
+.goal-task .task-countdown { display: block; text-align: start; }
+:is([data-deadline-phase="today"], [data-deadline-phase="overdue"]) .task-countdown { font-weight: 650; }
+
 .task-content { display: flex; align-items: flex-start; min-width: 0; }
 
 .task-toggle {
@@ -451,7 +484,7 @@ details[open] > summary > .arrow::before { transform: translateY(-2px) rotate(45
 .task-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: var(--space-2); }
 .row-actions { display: flex; align-items: center; }
 .task button { padding-inline: var(--space-2); font-size: var(--caption); }
-.task > button { max-width: 9rem; }
+.goal-task [data-plan] { max-width: 9rem; }
 .task:has(.task-menu[open]) { position: relative; z-index: 2; }
 .task-menu { position: relative; }
 
@@ -774,6 +807,7 @@ details[open] > summary > .arrow::before { transform: translateY(-2px) rotate(45
 .app-dialog p { margin-block: var(--space-2) var(--space-3); color: var(--muted); overflow-wrap: anywhere; }
 .app-dialog .task-actions { margin-block-start: var(--space-4); }
 .edit-task-field { display: grid; gap: var(--space-1); margin-block-start: var(--space-3); font-size: var(--small); }
+#edit-task-dialog [data-clear-deadline] { padding-inline: 0; }
 
 .visually-hidden {
   position: absolute;
@@ -806,7 +840,7 @@ details[open] > summary > .arrow::before { transform: translateY(-2px) rotate(45
   .goal-meta { grid-column: 1; grid-row: 2; justify-content: start; }
   .goal > summary > .arrow { grid-column: 2; grid-row: 1 / span 2; }
   .task { padding-inline: var(--space-2) var(--space-1); }
-  .task > button { max-width: 7rem; }
+  .goal-task [data-plan] { max-width: 7rem; }
   .goal-form { grid-template-columns: minmax(0, 1fr); }
   .add-step button { max-width: 6rem; }
   .app-dialog .task-actions > button { padding-inline: var(--space-2); }

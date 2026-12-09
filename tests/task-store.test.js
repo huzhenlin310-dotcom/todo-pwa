@@ -1,7 +1,7 @@
 const assert = require('node:assert/strict');
 const { test } = require('node:test');
 const { storageKey, makeGoal, makeTask, exampleSnapshot, snapshotOf, parseSnapshot, openSnapshot,
-  createStore, StorageChangedError, taskStatistics, makeIdeaSeed, orderedIdeaSeeds } = require('../task-store.js');
+  createStore, StorageChangedError, taskStatistics, taskDeadlineProgress, makeIdeaSeed, orderedIdeaSeeds } = require('../task-store.js');
 
 const oldSnapshot = {
   version: 1,
@@ -199,6 +199,58 @@ test('saves, reloads, and imports goals with optional deadlines', async () => {
 
   backup.goals[0].deadline = 'invalid';
   assert.throws(() => parseSnapshot(JSON.stringify(backup)), /Invalid goal/);
+});
+
+test('saves independent task deadlines and accepts older backups without them', async () => {
+  const { openTab } = memory();
+  const tab = openTab();
+  const before = tab.read();
+  const state = openSnapshot(before);
+  const goal = state.goals[0];
+  const standalone = makeTask('有期限的待办', null, '2026-12-09');
+  const step = makeTask('有期限的子待办', goal.id, '2028-02-29');
+  goal.steps.push(step);
+  state.checklistTasks.push(standalone, step);
+  await tab.commit(before, snapshotOf(state));
+
+  const backup = openTab().read();
+  await tab.replace(parseSnapshot(JSON.stringify(backup)));
+  const restored = openSnapshot(openTab().read());
+  assert.equal(restored.goals[0].deadline, goal.deadline);
+  assert.equal(restored.checklistTasks[0].deadline, undefined);
+  assert.equal(restored.checklistTasks.at(-2).deadline, '2026-12-09');
+  assert.equal(restored.checklistTasks.at(-1).deadline, '2028-02-29');
+  assert.equal(restored.checklistTasks.at(-1), restored.goals[0].steps.at(-1));
+
+  backup.standaloneTasks.at(-1).deadline = '2026-02-29';
+  assert.equal(parseSnapshot(JSON.stringify(backup)).standaloneTasks.at(-1).deadline, undefined);
+});
+
+test('clearing a task deadline merges with an independent edit from another tab', async () => {
+  const { openTab } = memory();
+  const tabA = openTab();
+  const tabB = openTab();
+  const initial = tabA.read();
+  const state = openSnapshot(initial);
+  state.checklistTasks[0].deadline = '2026-12-09';
+  await tabA.commit(initial, snapshotOf(state));
+
+  const before = tabA.read();
+  assert.equal(before.goals[0].steps[0].deadline, '2026-12-09');
+  const cleared = openSnapshot(before);
+  const renamed = openSnapshot(before);
+  delete cleared.checklistTasks[0].deadline;
+  renamed.checklistTasks[0].title = '更新标题';
+  await tabA.commit(before, snapshotOf(cleared));
+  await tabB.commit(before, snapshotOf(renamed));
+  const task = openSnapshot(tabA.read()).checklistTasks[0];
+  assert.equal(task.deadline, undefined);
+  assert.equal(task.title, '更新标题');
+});
+
+test('task deadline fill grows as the date approaches and stays full when overdue', () => {
+  const fills = [30, 7, 3, 1, 0, -1].map(taskDeadlineProgress);
+  assert.deepEqual(fills, [14, 14, 58, 86, 100, 100]);
 });
 
 test('two stale tabs can add tasks without overwriting each other', async () => {

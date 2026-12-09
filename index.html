@@ -52,6 +52,10 @@
         <legend data-i18n="taskImportance">重要度</legend>
         <div class="priority-choices" id="add-task-colors"></div>
       </fieldset>
+      <label class="task-deadline-field">
+        <span data-i18n="deadline">截止日期（选填）</span>
+        <input type="date" name="deadline" max="9999-12-31">
+      </label>
     </form>
     <p class="form-feedback" id="board-add-feedback" role="status"></p>
     <h2 class="checklist-label" id="pending-tasks-heading" data-i18n="pendingTasks">未完成待办</h2>
@@ -210,6 +214,11 @@
         <span data-i18n="taskTitle">待办内容</span>
         <input name="title" maxlength="160" required autofocus>
       </label>
+      <label class="edit-task-field">
+        <span data-i18n="deadline">截止日期（选填）</span>
+        <input type="date" name="deadline" max="9999-12-31">
+      </label>
+      <button type="button" class="quiet-action" data-clear-deadline data-i18n="clearDeadline" hidden>清除日期</button>
       <div class="task-actions">
         <button type="button" class="secondary" data-i18n="cancel" id="cancel-edit-task">取消</button>
         <button type="submit" value="save" class="primary-action" data-i18n="saveTask">保存</button>
