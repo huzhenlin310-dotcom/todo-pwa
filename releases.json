@@ -1,5 +1,13 @@
 [
   {
+    "version": "1.8.2",
+    "notes": {
+      "zh-CN": "手机版页面固定在屏幕宽度内，防止左右拖动、双指缩放和双击放大，仍可正常上下滚动。输入控件的字号至少为 16 像素，避免在 iPhone 上点进输入框时页面自动放大。",
+      "ja": "スマートフォンではページを画面幅に固定し、左右のスワイプによる横移動、ピンチ操作による拡大・縮小、ダブルタップによる拡大を防ぎます。上下には引き続きスクロールできます。入力欄の文字を16ピクセル以上にして、iPhoneで入力欄をタップしたときの自動拡大を防ぎます。",
+      "en": "On phones, the page stays within the screen width, blocks sideways panning, pinch zoom, and double-tap zoom, and still scrolls vertically. Form controls use a font size of at least 16 pixels to prevent the page from zooming in when you tap a field on iPhone."
+    }
+  },
+  {
     "version": "1.8.1",
     "notes": {
       "zh-CN": "首页未完成待办先按重要度排序（红、紫、黄、蓝、白）。同色内，截止日期越早越靠前，逾期最久的排最前，无期限的排最后。截止日期相同或都无期限时，较新添加的排在前面。",

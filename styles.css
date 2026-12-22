@@ -846,6 +846,18 @@ details[open] > summary > .arrow::before { transform: translateY(-2px) rotate(45
   .app-dialog .task-actions > button { padding-inline: var(--space-2); }
 }
 
+@media (any-pointer: coarse) {
+  :root {
+    overflow-x: hidden;
+    overscroll-behavior-x: none;
+  }
+
+  :root, .app-dialog { touch-action: pan-y; }
+
+  /* iOS Safari can zoom when a form control smaller than 16px receives focus. */
+  input, select, textarea, .task-color-control select { font-size: max(1rem, 16px); }
+}
+
 @media (hover: hover) {
   :is(summary:not(.task-menu > summary), .view-nav a:not([aria-current]), .priority-choice, select):hover {
     background-color: var(--hover);
