@@ -991,13 +991,12 @@ main:has(#home-view:not([hidden])) { --task-fab-size: 3.5rem; }
 .task-importance-arrow {
   position: absolute;
   inset: .4375rem 0;
-  clip-path: polygon(0 19%, calc(100% - 1rem) 19%, calc(100% - 1rem) 0, 100% 50%,
-    calc(100% - 1rem) 100%, calc(100% - 1rem) 81%, 0 81%);
-  background: linear-gradient(90deg, #fff 6%, #aec7e0 27%, #f0d59b 49%, #ccb5df 70%, #d56a76 94%);
+  clip-path: polygon(0 50%, 1rem 0, 1rem 19%, 100% 19%, 100% 81%, 1rem 81%, 1rem 100%);
+  background: linear-gradient(90deg, #d56a76 6%, #ccb5df 30%, #f0d59b 51%, #aec7e0 73%, #fff 94%);
 }
 .task-importance-scale {
   position: absolute;
-  inset: 0 calc(var(--thumb-size) / 2 + .4375rem) 0 calc(var(--thumb-size) / 2);
+  inset: 0 calc(var(--thumb-size) / 2) 0 calc(var(--thumb-size) / 2 + .4375rem);
 }
 .task-importance-stops { position: absolute; inset: auto -2px .875rem; display: flex; justify-content: space-between; }
 .task-importance-stops i { width: 4px; height: 4px; border-radius: 50%; background: rgb(39 45 40 / .42); }

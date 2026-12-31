@@ -1,5 +1,13 @@
 [
   {
+    "version": "1.10.1",
+    "notes": {
+      "zh-CN": "修正首页添加面板的重要度滑块。箭头向左指向「高」，五档颜色从左到右依次为红、紫、黄、蓝、白，与待办列表的重要度颜色一致。",
+      "ja": "ホームのタスク追加パネルで重要度スライダーを修正しました。矢印は左の「高」を指し、色は左から赤、紫、黄、青、白の順で、タスクリストの重要度の色と一致します。",
+      "en": "Corrected the importance slider in the Home task form. The arrow points left toward High, and the colors run from red through purple, yellow, and blue to white, matching the task list."
+    }
+  },
+  {
     "version": "1.10.0",
     "notes": {
       "zh-CN": "未完成待办移到首页顶部。点击右侧浮动加号，添加面板从按钮处展开。拖动毛玻璃滑块可选择五档重要度，松手时会吸附到最近一档。截止日期可从今天开始滚动选择，日期经过中央选框时即被选中。确认后，面板缩小并落向待办列表。",
