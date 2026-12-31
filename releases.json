@@ -1,5 +1,13 @@
 [
   {
+    "version": "1.9.0",
+    "notes": {
+      "zh-CN": "待办页更名为「首页」。页面标题保留原字号并固定在顶部，语言切换移到标题右侧。底部导航固定显示五个等宽的图标，首页居中。选中时图标放大回弹并显示加粗标签，支持振动的设备点击时会短振。数据备份和安装方法移至设置页。",
+      "ja": "「やること」ページを「ホーム」に変更しました。ページタイトルは元の文字サイズのまま上部に固定し、右側に言語切り替えを配置しました。下部には等幅のアイコンを5つ固定表示し、中央にホームを配置しました。選択するとアイコンが弾むように拡大して太字のラベルが表示され、対応端末ではタップ時に短く振動します。データのバックアップとインストール方法は設定に移動しました。",
+      "en": "The Tasks page is now Home. Page titles keep their original size and stay fixed at the top, with the language picker on the right. The fixed bottom navigation has five equal-width icons with Home in the center. The selected icon grows and bounces to reveal a bold label. Taps give brief haptic feedback on supported devices. Data backup and installation instructions are now in Settings."
+    }
+  },
+  {
     "version": "1.8.2",
     "notes": {
       "zh-CN": "手机版页面固定在屏幕宽度内，防止左右拖动、双指缩放和双击放大，仍可正常上下滚动。输入控件的字号至少为 16 像素，避免在 iPhone 上点进输入框时页面自动放大。",

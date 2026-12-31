@@ -17,6 +17,8 @@
   const addGoalToggle = document.querySelector('#toggle-add-goal');
   const addTaskForm = document.querySelector('#add-task');
   const languagePicker = document.querySelector('#language');
+  const pageHeadings = Object.fromEntries([...document.querySelectorAll('.top-bar .page-heading')]
+    .map(heading => [heading.dataset.page, heading]));
   const status = document.querySelector('#status');
   const storageNotice = document.querySelector('#storage-notice');
   const retryStorage = document.querySelector('#retry-storage');
@@ -48,7 +50,7 @@
   const importButton = document.querySelector('#import-backup');
   const messages = {
     'zh-CN': {
-      pageTitle: '待办', language: '语言',
+      language: '语言',
       welcomeHeading: '先记下一件', welcomeTagline: '再大的事，也从一小格开始。',
       welcomeStart: '开始记待办', viewWelcome: '欢迎页',
       goalsHeading: '长期目标', goalsLink: '长期目标', checklistHeading: '日常待办',
@@ -69,7 +71,7 @@
       daysOverdue: '已超过 {value} 天', dayOverdue: '已超过 {value} 天',
       requireTitle: '请输入名称', taskAdded: '已添加「{value}」', stepAdded: '已添加子待办「{value}」',
       linkedTaskAdded: '已将「{value}」加入日常待办', linkedTaskRemoved: '已将「{value}」移出日常待办',
-      navigation: '页面导航', home: '待办', archiveHeading: '已归档', archive: '归档', restore: '取消归档',
+      navigation: '页面导航', home: '首页', archiveHeading: '已归档', archive: '归档', restore: '取消归档',
       otherHeading: '其他', ideaSeedsHeading: '想法种子', backToOther: '返回其他',
       ideaTitle: '想法标题（最多 20 字）', ideaText: '想法内容（最多 100 字）', ideaPhoto: '照片（可选，限 1 张）',
       ideaPhotoAlt: '想法照片', removeIdeaPhoto: '移除照片', ideaPhotoLoading: '正在处理照片…',
@@ -115,7 +117,7 @@
       installGuideDesktop: '在地址栏或浏览器菜单中查找安装选项。如果没有，可以用 Chrome 或 Edge 打开此页。'
     },
     ja: {
-      pageTitle: 'やること', language: '言語',
+      language: '言語',
       welcomeHeading: 'まず、ひとつ書こう', welcomeTagline: '大きなことも、小さなひとマスから。',
       welcomeStart: 'やることリストを開く', viewWelcome: 'ウェルカム画面',
       goalsHeading: '長期目標', goalsLink: '長期目標', checklistHeading: 'やること',
@@ -137,7 +139,7 @@
       requireTitle: '名前を入力してください', taskAdded: '「{value}」を追加しました',
       stepAdded: 'サブタスク「{value}」を追加しました', linkedTaskAdded: '「{value}」をやることリストに追加しました',
       linkedTaskRemoved: '「{value}」をやることリストから外しました',
-      navigation: 'ページナビゲーション', home: 'やること', archiveHeading: 'アーカイブ', archive: 'アーカイブ', restore: '元に戻す',
+      navigation: 'ページナビゲーション', home: 'ホーム', archiveHeading: 'アーカイブ', archive: 'アーカイブ', restore: '元に戻す',
       otherHeading: 'その他', ideaSeedsHeading: 'アイデアの種', backToOther: 'その他に戻る',
       ideaTitle: 'タイトル（20文字まで）', ideaText: '内容（100文字まで）', ideaPhoto: '写真（任意、1枚まで）',
       ideaPhotoAlt: 'アイデアの写真', removeIdeaPhoto: '写真を削除', ideaPhotoLoading: '写真を処理しています…',
@@ -187,7 +189,7 @@
       installGuideDesktop: 'アドレスバーかブラウザーのメニューでインストール項目を探してください。表示されない場合は Chrome または Edge で開けます。'
     },
     en: {
-      pageTitle: 'Tasks', language: 'Language',
+      language: 'Language',
       welcomeHeading: 'Start with one thing', welcomeTagline: 'Even big things start with one little square.',
       welcomeStart: 'Open my to-do list', viewWelcome: 'Welcome screen',
       goalsHeading: 'Long-term goals', goalsLink: 'Goals', checklistHeading: 'Tasks',
@@ -208,7 +210,7 @@
       daysOverdue: '{value} days late', dayOverdue: '1 day late',
       requireTitle: 'Enter a name', taskAdded: 'Added “{value}”', stepAdded: 'Added subtask “{value}”',
       linkedTaskAdded: 'Added “{value}” to tasks', linkedTaskRemoved: 'Removed “{value}” from tasks',
-      navigation: 'Page navigation', home: 'Tasks', archiveHeading: 'Archived', archive: 'Archive', restore: 'Restore',
+      navigation: 'Page navigation', home: 'Home', archiveHeading: 'Archived', archive: 'Archive', restore: 'Restore',
       otherHeading: 'Other', ideaSeedsHeading: 'Idea seeds', backToOther: 'Back to Other',
       ideaTitle: 'Idea title (up to 20 characters)', ideaText: 'Idea details (up to 100 characters)',
       ideaPhoto: 'Photo (optional, 1 maximum)', ideaPhotoAlt: 'Idea photo', removeIdeaPhoto: 'Remove photo',
@@ -868,14 +870,16 @@
 
   function renderView(focusHeading = false) {
     const page = currentPage();
+    const parentPage = { 'idea-seeds': 'other', statistics: 'settings' }[page];
     const views = { welcome: welcomeView, home: homeView, goals: goalsView, archive: archiveView, other: otherView,
       'idea-seeds': ideaSeedsView, settings: settingsView, statistics: statisticsView };
     for (const [name, view] of Object.entries(views)) {
       const active = name === page;
       view.hidden = !active;
+      pageHeadings[name].hidden = !active;
       const link = document.querySelector(`#${name}-link`);
       if (active) link?.setAttribute('aria-current', 'page');
-      else if (name === 'other' && page === 'idea-seeds') link.setAttribute('aria-current', 'location');
+      else if (name === parentPage) link.setAttribute('aria-current', 'location');
       else link?.removeAttribute('aria-current');
     }
     renderPageTitle();
@@ -885,7 +889,7 @@
     if (page === 'statistics') renderStatistics();
     if (focusHeading) {
       window.scrollTo(0, 0);
-      views[page].querySelector('h1').focus({ preventScroll: true });
+      pageHeadings[page].focus({ preventScroll: true });
     }
   }
 
@@ -895,9 +899,7 @@
   }
 
   function renderPageTitle() {
-    const titles = { welcome: 'welcomeHeading', home: 'pageTitle', goals: 'goalsHeading', archive: 'archiveHeading', settings: 'settingsHeading',
-      other: 'otherHeading', 'idea-seeds': 'ideaSeedsHeading', statistics: 'statisticsHeading' };
-    document.title = translate(titles[currentPage()]);
+    document.title = translate(pageHeadings[currentPage()].dataset.i18n);
   }
 
   function clearUndo(item) {
@@ -1035,6 +1037,10 @@
       goal.note = event.target.value;
       saveState();
     }
+  });
+
+  document.addEventListener('click', event => {
+    if (event.target.closest('.view-nav a, #language')) navigator.vibrate?.(12);
   });
 
   languagePicker.addEventListener('change', () => {
@@ -1322,7 +1328,7 @@
     const view = homeView.hidden ? goalsView : homeView;
     if (view.hidden) return;
     const trigger = view.querySelector(`[data-row-task="${task.id}"] .task-menu > summary`);
-    const fallback = view === homeView ? addTaskForm.elements.title : view.querySelector('h1');
+    const fallback = view === homeView ? addTaskForm.elements.title : pageHeadings.goals;
     (trigger?.getClientRects().length ? trigger : fallback).focus({ preventScroll: true });
   });
 

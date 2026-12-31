@@ -5,27 +5,27 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <meta name="theme-color" content="#faf7f0">
 <meta name="app-build" content="source">
-<title>待办</title>
+<title>首页</title>
 <link rel="manifest" href="./manifest.webmanifest">
 <link rel="icon" href="./icons/icon-192.png?v=2" type="image/png" sizes="192x192">
 <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png?v=2" sizes="180x180">
 <link rel="stylesheet" href="./styles.css?v=source">
 </head>
 <body>
-<main>
-  <div class="storage-feedback">
-    <p id="storage-notice" class="storage-notice" role="status" tabindex="-1" hidden></p>
-    <button type="button" class="secondary" id="retry-storage" data-i18n="retryStorage" hidden></button>
-  </div>
-  <header class="app-header">
-    <nav class="view-nav" data-i18n-label="navigation">
-      <a href="#home" id="home-link" data-i18n="home" aria-current="page">首页</a>
-      <a href="#goals" id="goals-link" data-i18n="goalsLink">长期目标</a>
-      <a href="#archive" id="archive-link" data-i18n="archiveHeading">已归档</a>
-      <a href="#other" id="other-link" data-i18n="otherHeading">其他</a>
-      <a href="#settings" id="settings-link" data-i18n="settingsHeading">设置</a>
-    </nav>
+<header class="top-bar">
+  <div class="top-bar-controls">
+    <h1 class="page-heading" id="checklist-heading" tabindex="-1" data-page="home" data-i18n="home">首页</h1>
+    <h1 class="page-heading" id="goals-heading" tabindex="-1" data-page="goals" data-i18n="goalsHeading" hidden>长期目标</h1>
+    <h1 class="page-heading" id="archive-heading" tabindex="-1" data-page="archive" data-i18n="archiveHeading" hidden>已归档</h1>
+    <h1 class="page-heading" tabindex="-1" data-page="other" data-i18n="otherHeading" hidden>其他</h1>
+    <h1 class="page-heading" id="idea-seeds-heading" tabindex="-1" data-page="idea-seeds" data-i18n="ideaSeedsHeading" hidden>想法种子</h1>
+    <h1 class="page-heading" id="settings-heading" tabindex="-1" data-page="settings" data-i18n="settingsHeading" hidden>设置</h1>
+    <h1 class="page-heading" tabindex="-1" data-page="statistics" data-i18n="statisticsHeading" hidden>待办统计</h1>
+    <h1 class="page-heading" tabindex="-1" data-page="welcome" data-i18n="welcomeHeading" hidden>先记下一件</h1>
     <div class="language-picker">
+      <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true">
+        <circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/>
+      </svg>
       <label class="visually-hidden" for="language" data-i18n="language">语言</label>
       <select id="language">
         <option value="zh-CN" lang="zh-CN">简体中文</option>
@@ -33,15 +33,19 @@
         <option value="en" lang="en">English</option>
       </select>
     </div>
-  </header>
+  </div>
+</header>
+<main>
+  <div class="storage-feedback">
+    <p id="storage-notice" class="storage-notice" role="status" tabindex="-1" hidden></p>
+    <button type="button" class="secondary" id="retry-storage" data-i18n="retryStorage" hidden></button>
+  </div>
   <div id="welcome-view" class="app-view welcome-view" hidden>
-    <h1 class="page-heading" tabindex="-1" data-i18n="welcomeHeading">先记下一件</h1>
     <p class="welcome-tagline" data-i18n="welcomeTagline">再大的事，也从一小格开始。</p>
     <img class="screen-illustration welcome-illustration" src="./illustrations/welcome.webp?v=source" width="768" height="384" alt="">
     <a class="page-link primary-action welcome-start" href="#home" data-i18n="welcomeStart">开始记待办</a>
   </div>
   <div id="home-view" class="app-view">
-    <h1 class="page-heading" id="checklist-heading" tabindex="-1" data-i18n="pageTitle">待办</h1>
     <form id="add-task" class="add-row quick-add">
       <label class="visually-hidden" for="task-title" data-i18n="taskPrompt">要做什么？</label>
       <input id="task-title" name="title" maxlength="160" data-i18n-placeholder="taskPrompt" placeholder="要做什么？" required>
@@ -75,12 +79,11 @@
   </div>
   <div id="goals-view" class="app-view" hidden>
     <section class="goals" aria-labelledby="goals-heading">
-      <header class="section-head page-heading-row">
-        <h1 class="page-heading" id="goals-heading" tabindex="-1" data-i18n="goalsHeading">长期目标</h1>
+      <div class="view-actions">
         <button type="button" class="secondary" id="toggle-add-goal" aria-controls="add-goal" aria-expanded="false">
           <span class="plus" aria-hidden="true">+</span><span data-i18n="addGoal">添加目标</span>
         </button>
-      </header>
+      </div>
       <form id="add-goal" class="goal-form" hidden></form>
       <div id="active-goals" class="grouped-list"></div>
       <p class="empty-state" id="no-goals" data-i18n="emptyGoals"></p>
@@ -88,7 +91,6 @@
     </section>
   </div>
   <div id="archive-view" class="app-view" hidden>
-    <h1 class="page-heading" id="archive-heading" tabindex="-1" data-i18n="archiveHeading">已归档</h1>
     <section class="goals archive-section" aria-labelledby="archived-goals-heading">
       <h2 id="archived-goals-heading" tabindex="-1" data-i18n="goalsHeading">长期目标</h2>
       <div class="grouped-list" id="archived-goals"></div>
@@ -101,14 +103,12 @@
     </section>
   </div>
   <div id="other-view" class="app-view" hidden>
-    <h1 class="page-heading" tabindex="-1" data-i18n="otherHeading">其他</h1>
     <a href="#idea-seeds" class="page-link secondary" data-i18n="ideaSeedsHeading">想法种子</a>
   </div>
   <div id="idea-seeds-view" class="app-view" hidden>
-    <header class="section-head page-heading-row">
-      <h1 class="page-heading" id="idea-seeds-heading" tabindex="-1" data-i18n="ideaSeedsHeading">想法种子</h1>
+    <div class="view-actions">
       <a href="#other" class="page-link secondary" data-i18n="backToOther">返回其他</a>
-    </header>
+    </div>
     <form id="add-idea" class="idea-form">
       <label class="idea-field">
         <span data-i18n="ideaTitle">想法标题（最多 20 字）</span>
@@ -140,10 +140,32 @@
     <img class="screen-illustration" src="./illustrations/idea-seeds.webp?v=source" width="768" height="384" alt="" loading="lazy">
   </div>
   <div id="settings-view" class="app-view" hidden>
-    <h1 class="page-heading" id="settings-heading" tabindex="-1" data-i18n="settingsHeading">设置</h1>
     <div class="settings-section settings-entries">
       <button type="button" class="secondary" id="view-statistics" data-i18n="viewStatistics">查看统计</button>
       <a href="#welcome" class="page-link secondary" data-i18n="viewWelcome">欢迎页</a>
+    </div>
+    <div class="settings-section settings-utilities">
+      <div class="data-settings">
+        <details>
+          <summary><span class="arrow" aria-hidden="true"></span><span data-i18n="dataSettings">数据备份</span></summary>
+          <p data-i18n="localData">数据保存在此浏览器。换设备或清除站点数据前，请先导出备份。</p>
+          <div class="task-actions">
+            <button type="button" class="secondary" id="export-backup" data-i18n="exportBackup">导出备份</button>
+            <button type="button" class="secondary" id="import-backup" data-i18n="importBackup">导入备份</button>
+            <input type="file" id="backup-file" accept=".json,application/json" hidden>
+          </div>
+          <p id="backup-notice" class="backup-notice" role="status" hidden></p>
+        </details>
+      </div>
+      <aside id="install-tip" class="install-tip" aria-labelledby="install-message" hidden>
+        <p id="install-message" data-i18n="installMessage">把待办装到设备上，像 App 一样打开。</p>
+        <div class="install-actions">
+          <button type="button" class="install-action text-action" id="install-action" data-i18n="installHelp">安装方法</button>
+          <button type="button" class="install-dismiss" id="dismiss-install-tip" data-i18n-label="installDismiss" aria-label="关闭安装提示">×</button>
+        </div>
+        <p class="install-guide" id="install-guide" hidden></p>
+      </aside>
+      <button type="button" class="text-action" id="show-install-tip" data-i18n="installEntry" hidden>安装应用</button>
     </div>
     <section class="settings-section" aria-labelledby="update-heading">
       <h2 id="update-heading" data-i18n="updatesHeading">检查更新</h2>
@@ -163,10 +185,9 @@
     </section>
   </div>
   <div id="statistics-view" class="app-view" hidden>
-    <header class="section-head page-heading-row">
-      <h1 class="page-heading" tabindex="-1" data-i18n="statisticsHeading">待办统计</h1>
+    <div class="view-actions">
       <button type="button" class="secondary" id="statistics-back" data-i18n="backToSettings">返回设置</button>
-    </header>
+    </div>
     <dl class="statistics-overview">
       <div><dt data-i18n="recentlyCompleted">近 7 天完成</dt><dd id="statistics-completed"></dd></div>
       <div><dt data-i18n="boardPending">日常待办未完成</dt><dd id="statistics-pending"></dd></div>
@@ -184,29 +205,6 @@
     </section>
     <img class="screen-illustration" src="./illustrations/statistics.webp?v=source" width="768" height="384" alt="" loading="lazy">
   </div>
-  <footer class="app-footer">
-    <aside id="install-tip" class="install-tip" aria-labelledby="install-message" hidden>
-      <p id="install-message" data-i18n="installMessage">把待办装到设备上，像 App 一样打开。</p>
-      <div class="install-actions">
-        <button type="button" class="install-action text-action" id="install-action" data-i18n="installHelp">安装方法</button>
-        <button type="button" class="install-dismiss" id="dismiss-install-tip" data-i18n-label="installDismiss" aria-label="关闭安装提示">×</button>
-      </div>
-      <p class="install-guide" id="install-guide" hidden></p>
-    </aside>
-    <div class="data-settings">
-      <details>
-        <summary><span class="arrow" aria-hidden="true"></span><span data-i18n="dataSettings">数据备份</span></summary>
-        <p data-i18n="localData">数据保存在此浏览器。换设备或清除站点数据前，请先导出备份。</p>
-        <div class="task-actions">
-          <button type="button" class="secondary" id="export-backup" data-i18n="exportBackup">导出备份</button>
-          <button type="button" class="secondary" id="import-backup" data-i18n="importBackup">导入备份</button>
-          <input type="file" id="backup-file" accept=".json,application/json" hidden>
-        </div>
-        <p id="backup-notice" class="backup-notice" role="status" hidden></p>
-      </details>
-      <button type="button" class="text-action" id="show-install-tip" data-i18n="installEntry" hidden>安装应用</button>
-    </div>
-  </footer>
   <dialog class="app-dialog" id="edit-task-dialog" aria-labelledby="edit-task-heading">
     <form method="dialog">
       <h2 id="edit-task-heading" data-i18n="editTaskHeading">修改待办</h2>
@@ -287,6 +285,41 @@
     <button type="button" class="secondary" id="undo-action" data-i18n="undo"></button>
   </div>
   <div id="status" class="visually-hidden" role="status"></div>
+  <div class="bottom-bar">
+    <nav class="view-nav" data-i18n-label="navigation">
+      <a href="#goals" id="goals-link">
+        <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true">
+          <circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>
+        </svg>
+        <span class="nav-label" data-i18n="goalsLink">长期目标</span>
+      </a>
+      <a href="#archive" id="archive-link">
+        <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true">
+          <rect x="3" y="4" width="18" height="5" rx="1"/><path d="M5 9v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9m-9 4h4"/>
+        </svg>
+        <span class="nav-label" data-i18n="archiveHeading">已归档</span>
+      </a>
+      <a href="#home" id="home-link" aria-current="page">
+        <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="m3 10 9-7 9 7M5 9v11h5v-6h4v6h5V9"/>
+        </svg>
+        <span class="nav-label" data-i18n="home">首页</span>
+      </a>
+      <a href="#other" id="other-link">
+        <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true">
+          <g fill="currentColor" stroke="none"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></g>
+        </svg>
+        <span class="nav-label" data-i18n="otherHeading">其他</span>
+      </a>
+      <a href="#settings" id="settings-link">
+        <svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="m10 3-.6 2.5-1.7 1-2.5-.7-2 3.4L5 11v2l-1.8 1.8 2 3.4 2.5-.7 1.7 1L10 21h4l.6-2.5 1.7-1 2.5.7 2-3.4L19 13v-2l1.8-1.8-2-3.4-2.5.7-1.7-1L14 3z"/>
+          <circle cx="12" cy="12" r="3"/>
+        </svg>
+        <span class="nav-label" data-i18n="settingsHeading">设置</span>
+      </a>
+    </nav>
+  </div>
 </main>
 <script id="app-release" type="application/json">{}</script>
 <script defer src="./task-store.js?v=source"></script>
