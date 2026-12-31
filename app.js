@@ -16,6 +16,9 @@
   const addGoalForm = document.querySelector('#add-goal');
   const addGoalToggle = document.querySelector('#toggle-add-goal');
   const addTaskForm = document.querySelector('#add-task');
+  const addTaskTrigger = document.querySelector('#open-add-task');
+  const taskComposer = document.querySelector('#task-composer');
+  const deadlinePicker = document.querySelector('#task-deadline-picker');
   const languagePicker = document.querySelector('#language');
   const pageHeadings = Object.fromEntries([...document.querySelectorAll('.top-bar .page-heading')]
     .map(heading => [heading.dataset.page, heading]));
@@ -62,6 +65,8 @@
       editTask: '修改', editTaskHeading: '修改待办', taskTitle: '待办内容', saveTask: '保存',
       taskEdited: '已修改「{value}」',
       add: '添加', taskPrompt: '要做什么？',
+      addTask: '添加待办', confirmTask: '确定', importanceHigh: '高', importanceLow: '低',
+      importanceLevel: '第 {value} 级，共 5 级', dateToday: '今天 · {value}',
       goalTitle: '目标名称', deadline: '截止日期（选填）', clearDeadline: '清除日期', priority: '优先级', priorityValue: '优先级 {value}',
       addGoal: '添加目标', saveGoal: '保存目标', editGoal: '编辑目标信息',
       goalNote: '目标笔记', notePrompt: '记录具体情况、思路或做法',
@@ -129,6 +134,8 @@
       editTask: '編集', editTaskHeading: 'タスクを編集', taskTitle: 'タスク名', saveTask: '保存',
       taskEdited: '「{value}」を更新しました',
       add: '追加', taskPrompt: '何をしますか？',
+      addTask: 'タスクを追加', confirmTask: '確定', importanceHigh: '高', importanceLow: '低',
+      importanceLevel: '重要度 {value}（5 段階）', dateToday: '今日 · {value}',
       goalTitle: '目標名', deadline: '期限（任意）', clearDeadline: '期限をクリア', priority: '優先度', priorityValue: '優先度 {value}',
       addGoal: '目標を追加', saveGoal: '目標を保存', editGoal: '目標を編集',
       goalNote: '目標メモ', notePrompt: '状況や考え、進め方をメモする',
@@ -201,6 +208,8 @@
       editTask: 'Edit', editTaskHeading: 'Edit task', taskTitle: 'Task name', saveTask: 'Save',
       taskEdited: 'Updated “{value}”',
       add: 'Add', taskPrompt: 'What do you need to do?',
+      addTask: 'Add task', confirmTask: 'Confirm', importanceHigh: 'High', importanceLow: 'Low',
+      importanceLevel: 'Level {value} of 5', dateToday: 'Today · {value}',
       goalTitle: 'Goal name', deadline: 'Due date (optional)', clearDeadline: 'Clear due date', priority: 'Priority', priorityValue: 'Priority {value}',
       addGoal: 'Add goal', saveGoal: 'Save goal', editGoal: 'Edit goal',
       goalNote: 'Goal notes', notePrompt: 'Capture context, ideas, or how to proceed',
@@ -282,6 +291,7 @@
   let editingTask;
   let editingIdea;
   let statisticsDate;
+  let arrivingTaskId;
 
   function translate(key, value = '') {
     return messages[locale][key].replace('{value}', () => value);
@@ -371,7 +381,7 @@
 
   function refreshSavedState() {
     if (!refreshPending || saveInProgress || pendingSnapshot !== baseline || importing || importDialog.open ||
-        pendingUndo || editTaskDialog.open || editIdeaDialog.open || deleteDialog.open || document.hidden) return;
+        pendingUndo || taskComposer.open || editTaskDialog.open || editIdeaDialog.open || deleteDialog.open || document.hidden) return;
     const active = document.activeElement;
     if ([goalsRoot, checklistRoot, completedRoot, archiveGoalsRoot, archiveTasksRoot, ideaList]
       .some(container => container.contains(active))) return;
@@ -646,6 +656,7 @@
     const selector = focused.matches('select') ? 'select' : focused.matches('summary') ? 'summary' : 'input';
 
     checklistRoot.innerHTML = orderedChecklist(pending, { byDeadline: true }).map(task => taskRow(task)).join('');
+    if (arrivingTaskId) checklistRoot.querySelector(`[data-row-task="${arrivingTaskId}"]`)?.classList.add('task-in-flight');
     completedRoot.innerHTML = orderedChecklist(completed).map(task => taskRow(task)).join('');
     localize(checklistRoot);
     localize(completedRoot);
@@ -675,10 +686,10 @@
       const neighbor = sibling && list.querySelector(`[data-row-task="${sibling.dataset.rowTask}"] input`);
       const otherRow = homeView.querySelector(`[data-row-task="${row.dataset.rowTask}"] input`);
       const destination = sameRow ?? neighbor ?? (otherRow?.getClientRects().length ? otherRow : null)
-        ?? (completedSection.hidden ? addTaskForm.elements.title : completedToggle);
+        ?? (completedSection.hidden ? addTaskTrigger : completedToggle);
       destination.focus({ preventScroll: true });
     } else if (focused === completedToggle && completedSection.hidden) {
-      addTaskForm.elements.title.focus({ preventScroll: true });
+      addTaskTrigger.focus({ preventScroll: true });
     }
 
     clearTimeout(archiveTimer);
@@ -1328,7 +1339,7 @@
     const view = homeView.hidden ? goalsView : homeView;
     if (view.hidden) return;
     const trigger = view.querySelector(`[data-row-task="${task.id}"] .task-menu > summary`);
-    const fallback = view === homeView ? addTaskForm.elements.title : pageHeadings.goals;
+    const fallback = view === homeView ? addTaskTrigger : pageHeadings.goals;
     (trigger?.getClientRects().length ? trigger : fallback).focus({ preventScroll: true });
   });
 
@@ -1404,27 +1415,299 @@
     card.querySelector('.add-step input').focus();
   });
 
-  function addStandaloneTask(event) {
+  const composerPosition = taskComposer.querySelector('.task-composer-position');
+  const composerTether = taskComposer.querySelector('.task-composer-tether');
+  const composerClose = taskComposer.querySelector('#close-task-composer');
+  const composerCancel = taskComposer.querySelector('#cancel-add-task');
+  const importanceSlider = document.querySelector('#add-task-importance');
+  const importanceScale = importanceSlider.querySelector('.task-importance-scale');
+  const importanceThumb = importanceScale.querySelector('.task-importance-thumb');
+  const lastImportance = taskColors.length - 1;
+  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+  const deadlineTrigger = document.querySelector('#open-task-deadline');
+  const deadlineLabel = document.querySelector('#task-draft-deadline');
+  const dateWheel = document.querySelector('#task-date-wheel');
+  const clearDraftDeadline = document.querySelector('#clear-task-draft-deadline');
+  const dayMs = 86_400_000;
+  const datePageSize = 60;
+  let taskImportance = lastImportance;
+  let taskDeadline = '';
+  let importanceDrag;
+  let importanceBounce;
+  let composerEntrance;
+  let tetherEntrance;
+  let composerExit;
+  let firstWheelDate;
+  let lastWheelIndex;
+  let wheelFormat;
+  let selectedDateRow;
+
+  function setTaskImportance(index) {
+    taskImportance = Math.min(lastImportance, Math.max(0, index));
+    importanceSlider.style.setProperty('--importance-position', `${100 * taskImportance / lastImportance}%`);
+    const level = taskColors.length - taskImportance;
+    importanceSlider.setAttribute('aria-valuenow', level);
+    importanceSlider.setAttribute('aria-valuetext', translate('importanceLevel', level));
+  }
+
+  function moveImportanceThumb(event) {
+    const { track } = importanceDrag;
+    const position = (event.clientX - importanceDrag.offset - track.left) / track.width;
+    importanceSlider.style.setProperty('--importance-position', `${100 * Math.max(0, Math.min(1, position))}%`);
+    return Math.round(position * lastImportance);
+  }
+
+  importanceSlider.addEventListener('pointerdown', event => {
+    if (!event.isPrimary || event.button !== 0 || importanceDrag) return;
+    const thumb = importanceThumb.getBoundingClientRect();
+    importanceDrag = {
+      id: event.pointerId,
+      track: importanceScale.getBoundingClientRect(),
+      offset: event.target === importanceThumb ? event.clientX - thumb.left - thumb.width / 2 : 0
+    };
+    importanceBounce?.cancel();
+    importanceSlider.focus({ preventScroll: true });
+    importanceSlider.dataset.dragging = '';
+    importanceSlider.setPointerCapture(event.pointerId);
+    moveImportanceThumb(event);
+  });
+
+  importanceSlider.addEventListener('pointermove', event => {
+    if (event.pointerId === importanceDrag?.id) moveImportanceThumb(event);
+  });
+
+  function finishImportanceDrag(event) {
+    if (event.pointerId !== importanceDrag?.id) return;
+    const released = event.type === 'pointerup';
+    const index = released ? moveImportanceThumb(event) : taskImportance;
+    importanceDrag = undefined;
+    delete importanceSlider.dataset.dragging;
+    // Start the snap from the last position drawn under the pointer.
+    importanceThumb.getBoundingClientRect();
+    setTaskImportance(index);
+    if (released && !reducedMotion.matches) {
+      importanceBounce = importanceThumb.animate([
+        { scale: 1.2, easing: 'cubic-bezier(.16, 1, .3, 1)' },
+        { scale: .8, offset: .7, easing: 'ease-out' }, { scale: 1 }
+      ], 300);
+    }
+  }
+
+  for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) {
+    importanceSlider.addEventListener(type, finishImportanceDrag);
+  }
+
+  importanceSlider.addEventListener('keydown', event => {
+    const indexes = { ArrowLeft: taskImportance - 1, ArrowUp: taskImportance - 1,
+      ArrowRight: taskImportance + 1, ArrowDown: taskImportance + 1, Home: lastImportance, End: 0 };
+    if (!Object.hasOwn(indexes, event.key)) return;
     event.preventDefault();
-    const form = event.currentTarget;
-    const input = form.elements.title;
-    const title = requireTitle(input);
+    setTaskImportance(indexes[event.key]);
+  });
+
+  function formatTaskDate(date) {
+    return new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeZone: 'UTC' }).format(new Date(date));
+  }
+
+  function setDraftDeadline(date) {
+    taskDeadline = date;
+    deadlineLabel.dateTime = date;
+    deadlineLabel.textContent = date ? formatTaskDate(date) : '';
+    deadlineLabel.hidden = !date;
+    positionTaskComposer();
+  }
+
+  function appendWheelDates(through) {
+    const rows = document.createDocumentFragment();
+    const end = Math.min(through, lastWheelIndex);
+    for (let index = dateWheel.childElementCount; index <= end; index++) {
+      const date = new Date(firstWheelDate + index * dayMs);
+      const row = document.createElement('time');
+      row.dateTime = date.toISOString().slice(0, 10);
+      row.textContent = index === 0 ? translate('dateToday', wheelFormat.format(date)) : wheelFormat.format(date);
+      row.setAttribute('aria-hidden', 'true');
+      rows.append(row);
+    }
+    dateWheel.append(rows);
+  }
+
+  function wheelDateIndex() {
+    const rowHeight = dateWheel.firstElementChild.getBoundingClientRect().height;
+    return Math.min(dateWheel.childElementCount - 1, Math.max(0, Math.round(dateWheel.scrollTop / rowHeight)));
+  }
+
+  function updateDateWheel() {
+    if (!deadlinePicker.open) return;
+    const index = wheelDateIndex();
+    if (dateWheel.childElementCount - index <= 12) appendWheelDates(index + datePageSize);
+    const row = dateWheel.children[index];
+    if (row === selectedDateRow) return;
+    selectedDateRow?.removeAttribute('data-selected');
+    selectedDateRow = row;
+    row.setAttribute('data-selected', '');
+    dateWheel.setAttribute('aria-valuenow', index);
+    dateWheel.setAttribute('aria-valuetext', row.textContent);
+  }
+
+  deadlineTrigger.addEventListener('click', () => {
+    firstWheelDate = Date.parse(localDate(new Date()));
+    lastWheelIndex = (Date.parse('9999-12-31') - firstWheelDate) / dayMs;
+    wheelFormat = new Intl.DateTimeFormat(locale, {
+      weekday: 'short', year: 'numeric', month: 'short', day: 'numeric', timeZone: 'UTC'
+    });
+    const index = taskDeadline ? Math.max(0, (Date.parse(taskDeadline) - firstWheelDate) / dayMs) : 0;
+    dateWheel.replaceChildren();
+    selectedDateRow = undefined;
+    dateWheel.setAttribute('aria-valuemax', lastWheelIndex);
+    appendWheelDates(index + datePageSize);
+    clearDraftDeadline.hidden = !taskDeadline;
+    deadlinePicker.showModal();
+    dateWheel.scrollTop = index * dateWheel.firstElementChild.getBoundingClientRect().height;
+    updateDateWheel();
+  });
+
+  dateWheel.addEventListener('scroll', updateDateWheel, { passive: true });
+  dateWheel.addEventListener('keydown', event => {
+    const current = wheelDateIndex();
+    const indexes = { ArrowUp: current - 1, ArrowDown: current + 1, PageUp: current - 5, PageDown: current + 5, Home: 0 };
+    if (!Object.hasOwn(indexes, event.key)) return;
+    event.preventDefault();
+    const index = Math.max(0, Math.min(lastWheelIndex, indexes[event.key]));
+    if (index >= dateWheel.childElementCount) appendWheelDates(index + datePageSize);
+    dateWheel.scrollTop = index * dateWheel.firstElementChild.getBoundingClientRect().height;
+    updateDateWheel();
+  });
+
+  document.querySelector('#confirm-task-deadline').addEventListener('click', () => {
+    setDraftDeadline(dateWheel.children[wheelDateIndex()].dateTime);
+    deadlinePicker.close();
+  });
+  document.querySelector('#cancel-task-deadline').addEventListener('click', () => deadlinePicker.close());
+  clearDraftDeadline.addEventListener('click', () => {
+    setDraftDeadline('');
+    deadlinePicker.close();
+  });
+
+  function positionTaskComposer() {
+    const viewport = window.visualViewport;
+    if (!taskComposer.open || composerExit) return;
+    for (const dialog of [taskComposer, deadlinePicker]) {
+      dialog.style.setProperty('--composer-viewport-height', `${viewport?.height ?? innerHeight}px`);
+      dialog.style.setProperty('--composer-viewport-top', `${viewport?.offsetTop ?? 0}px`);
+    }
+    const anchor = composerClose.getBoundingClientRect();
+    const panel = composerPosition.getBoundingClientRect();
+    const x = anchor.left + anchor.width / 2;
+    const y = anchor.top + anchor.height / 2;
+    const dx = panel.right - 12 - x;
+    const dy = panel.bottom - 12 - y;
+    composerTether.style.setProperty('--tether-x', `${x}px`);
+    composerTether.style.setProperty('--tether-y', `${y}px`);
+    composerTether.style.setProperty('--tether-length', `${Math.hypot(dx, dy)}px`);
+    composerTether.style.setProperty('--tether-angle', `${Math.atan2(dy, dx)}rad`);
+    return { dx, dy, panel };
+  }
+
+  const composerTravelEase = 'cubic-bezier(.16, 1, .3, 1)';
+  const composerSettleEase = 'cubic-bezier(.25, .65, .35, 1)';
+
+  addTaskTrigger.addEventListener('click', event => {
+    setTaskImportance(lastImportance);
+    taskComposer.showModal();
+    const { dx, dy, panel } = positionTaskComposer();
+    if (!reducedMotion.matches) {
+      composerEntrance = addTaskForm.animate([
+        { transform: `translate(${-dx}px, ${-dy}px) scale(.1)`, opacity: .35, easing: composerTravelEase },
+        { offset: .7, transform: `translate(${panel.width * .1 - 2.4}px, ${panel.height * .1 - 2.4}px) scale(1.2)`, easing: composerSettleEase },
+        { transform: 'none', opacity: 1 }
+      ], 420);
+      tetherEntrance = composerTether.animate([
+        { scale: '0 1', easing: composerTravelEase }, { offset: .7, scale: '1 1' }, { scale: '1 1' }
+      ], 420);
+    }
+    if (event.detail === 0 || !matchMedia('(any-pointer: coarse)').matches) {
+      addTaskForm.elements.title.focus({ preventScroll: true });
+    }
+  });
+
+  function closeTaskComposer() {
+    if (!taskComposer.open) return;
+    if (deadlinePicker.open) deadlinePicker.close();
+    composerEntrance?.cancel();
+    tetherEntrance?.cancel();
+    composerExit?.cancel();
+    composerExit = undefined;
+    const row = arrivingTaskId && checklistRoot.querySelector(`[data-row-task="${arrivingTaskId}"]`);
+    row?.classList.remove('task-in-flight');
+    row?.classList.add('task-arrived');
+    arrivingTaskId = undefined;
+    delete taskComposer.dataset.sending;
+    addTaskForm.inert = false;
+    addTaskForm.reset();
+    addTaskForm.elements.title.setCustomValidity('');
+    setTaskImportance(lastImportance);
+    setDraftDeadline('');
+    taskComposer.close();
+    if (currentPage() === 'home') addTaskTrigger.focus({ preventScroll: true });
+    refreshSavedState();
+  }
+
+  for (const button of [composerClose, composerCancel]) {
+    button.addEventListener('click', () => { if (!composerExit) closeTaskComposer(); });
+  }
+  taskComposer.addEventListener('cancel', event => {
+    event.preventDefault();
+    if (!composerExit) closeTaskComposer();
+  });
+  let composerBackdropPressed = false;
+  taskComposer.addEventListener('pointerdown', event => { composerBackdropPressed = event.target === taskComposer; });
+  taskComposer.addEventListener('click', event => {
+    if (event.target === taskComposer && composerBackdropPressed && !composerExit) closeTaskComposer();
+  });
+
+  window.addEventListener('resize', positionTaskComposer);
+  window.visualViewport?.addEventListener('resize', positionTaskComposer);
+  window.visualViewport?.addEventListener('scroll', positionTaskComposer);
+
+  addTaskForm.addEventListener('submit', event => {
+    event.preventDefault();
+    if (composerExit) return;
+    const title = requireTitle(addTaskForm.elements.title);
     if (!title) return;
-    const task = makeTask(title, null, form.elements.deadline.value);
-    task.taskPriority = form.elements.importance.value;
+    const task = makeTask(title, null, taskDeadline);
+    task.taskPriority = taskColors[taskImportance];
     task.addedAt = Date.now();
     checklistTasks.push(task);
     saveState();
-    renderChecklist(task);
-    form.reset();
-    input.focus();
-    const feedback = form.nextElementSibling;
-    feedback.dataset.i18n = 'taskAdded';
-    feedback.dataset.i18nValue = title;
-    feedback.textContent = translate('taskAdded', title);
-  }
+    const animate = !reducedMotion.matches;
+    if (animate) arrivingTaskId = task.id;
+    renderChecklist(animate ? undefined : task);
+    const row = checklistRoot.querySelector(`[data-row-task="${task.id}"]`);
+    row.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+    status.textContent = translate('taskAdded', title);
+    if (!animate) {
+      closeTaskComposer();
+      return;
+    }
 
-  addTaskForm.addEventListener('submit', addStandaloneTask);
+    const start = addTaskForm.getBoundingClientRect();
+    composerEntrance?.cancel();
+    tetherEntrance?.cancel();
+    const target = row.getBoundingClientRect();
+    const panel = composerPosition.getBoundingClientRect();
+    const x = target.left + target.width / 2 - panel.left - panel.width / 2;
+    const y = target.top + target.height / 2 - panel.top - panel.height / 2;
+    const startX = start.left + start.width / 2 - panel.left - panel.width / 2;
+    const startY = start.top + start.height / 2 - panel.top - panel.height / 2;
+    taskComposer.dataset.sending = '';
+    addTaskForm.inert = true;
+    composerExit = addTaskForm.animate([
+      { transform: `translate(${startX}px, ${startY}px) scale(${start.width / panel.width})`, easing: composerTravelEase },
+      { offset: .7, transform: `translate(${x}px, ${y - 38}px) scale(.26)`, opacity: .88, easing: composerSettleEase },
+      { transform: `translate(${x}px, ${y}px) scale(.035)`, opacity: 0 }
+    ], { duration: 440, fill: 'forwards' });
+    composerExit.finished.then(closeTaskComposer, () => {});
+  });
 
   goalsRoot.addEventListener('submit', event => {
     event.preventDefault();
@@ -1528,6 +1811,8 @@
     languagePicker.value = locale;
     renderPageTitle();
     localize();
+    setTaskImportance(taskImportance);
+    setDraftDeadline(taskDeadline);
     const history = release.history ?? [];
     document.querySelector('#current-version').textContent = history.length
       ? translate('currentVersion', history[0].version) : translate('releaseHistoryUnavailable');
@@ -1552,7 +1837,6 @@
   globalThis.setupTodoInstallPrompt(window, translate);
 
   addGoalForm.innerHTML = goalFields();
-  document.querySelector('#add-task-colors').innerHTML = priorityChoices();
   document.querySelector('#add-idea-colors').innerHTML = priorityChoices();
   renderLanguage();
   goals.filter(goal => !goal.archived).forEach(appendGoal);
@@ -1577,6 +1861,7 @@
   });
   setInterval(checkDates, 60_000);
   window.addEventListener('hashchange', () => {
+    closeTaskComposer();
     if (deleteDialog.open) deleteDialog.close();
     if (editTaskDialog.open) editTaskDialog.close();
     if (editIdeaDialog.open) editIdeaDialog.close();
@@ -1584,15 +1869,16 @@
   });
 
   async function prepareReload() {
-    const draftFields = document.querySelectorAll('#task-title, #add-task input[type="date"], #idea-title, #idea-text, #idea-photo, .add-step input, .goal-form input, .goal-form select');
+    const draftFields = document.querySelectorAll('#task-title, #idea-title, #idea-text, #idea-photo, .add-step input, .goal-form input, .goal-form select');
     const hasDraft = [...draftFields].some(field => field.matches('select')
       ? !field.selectedOptions[0]?.defaultSelected : field.value !== field.defaultValue || field.validity.badInput);
+    const hasTaskDraft = taskComposer.open && !composerExit && (taskDeadline || taskImportance !== lastImportance || deadlinePicker.open);
     const { ideaTitle, ideaText, ideaPhoto } = editIdeaForm.elements;
     const hasIdeaEdit = editIdeaDialog.open && editingIdea && (ideaTitle.value !== (editingIdea.title ?? '') ||
       ideaText.value !== editingIdea.text || ideaPhoto.files.length || getIdeaPhoto(editIdeaForm) !== editingIdea.photo);
     const hasTaskEdit = editTaskDialog.open && editingTask && (editTaskInput.value !== editingTask.title ||
       editTaskDeadline.value !== (editingTask.deadline ?? '') || editTaskDeadline.validity.badInput);
-    if (hasDraft || hasTaskEdit || getIdeaPhoto(addIdeaForm) || hasIdeaEdit) return 'updateDraft';
+    if (hasDraft || hasTaskDraft || hasTaskEdit || getIdeaPhoto(addIdeaForm) || hasIdeaEdit) return 'updateDraft';
     if (importing || ((needsInitialSave || pendingSnapshot !== baseline || saveInProgress) && !await flushSavings())) {
       return 'updateSaveFailed';
     }

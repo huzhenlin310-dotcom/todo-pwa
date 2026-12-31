@@ -1,5 +1,13 @@
 [
   {
+    "version": "1.10.0",
+    "notes": {
+      "zh-CN": "未完成待办移到首页顶部。点击右侧浮动加号，添加面板从按钮处展开。拖动毛玻璃滑块可选择五档重要度，松手时会吸附到最近一档。截止日期可从今天开始滚动选择，日期经过中央选框时即被选中。确认后，面板缩小并落向待办列表。",
+      "ja": "未完了のタスクをホームの上部に移動しました。右側のフローティング追加ボタンを押すと、ボタンの位置から入力パネルが開きます。すりガラス風のスライダーで重要度を5段階から選べます。指を離すと最も近い段階に吸着します。期限は今日から先の日付をスクロールし、中央の枠に合わせて選びます。確定すると、パネルが縮みながらタスクリストに向かって落ちていきます。",
+      "en": "Open tasks now start at the top of Home. Tap the floating plus on the right to expand the task form from the button. The frosted slider snaps to the nearest of five importance levels when released. Scroll forward from today to bring a due date into the center selection window. On confirmation, the form shrinks and drops into the task list."
+    }
+  },
+  {
     "version": "1.9.0",
     "notes": {
       "zh-CN": "待办页更名为「首页」。页面标题保留原字号并固定在顶部，语言切换移到标题右侧。底部导航固定显示五个等宽的图标，首页居中。选中时图标放大回弹并显示加粗标签，支持振动的设备点击时会短振。数据备份和安装方法移至设置页。",

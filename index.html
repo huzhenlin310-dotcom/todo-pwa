@@ -46,22 +46,6 @@
     <a class="page-link primary-action welcome-start" href="#home" data-i18n="welcomeStart">开始记待办</a>
   </div>
   <div id="home-view" class="app-view">
-    <form id="add-task" class="add-row quick-add">
-      <label class="visually-hidden" for="task-title" data-i18n="taskPrompt">要做什么？</label>
-      <input id="task-title" name="title" maxlength="160" data-i18n-placeholder="taskPrompt" placeholder="要做什么？" required>
-      <button type="submit" class="primary-action">
-        <span class="plus" aria-hidden="true">+</span><span data-i18n="add">添加</span>
-      </button>
-      <fieldset class="priority-picker">
-        <legend data-i18n="taskImportance">重要度</legend>
-        <div class="priority-choices" id="add-task-colors"></div>
-      </fieldset>
-      <label class="task-deadline-field">
-        <span data-i18n="deadline">截止日期（选填）</span>
-        <input type="date" name="deadline" max="9999-12-31">
-      </label>
-    </form>
-    <p class="form-feedback" id="board-add-feedback" role="status"></p>
     <h2 class="checklist-label" id="pending-tasks-heading" data-i18n="pendingTasks">未完成待办</h2>
     <ul id="checklist-tasks" class="grouped-list" aria-labelledby="pending-tasks-heading"></ul>
     <p class="empty-state" id="no-tasks" data-i18n="emptyPending"></p>
@@ -77,6 +61,8 @@
     </details>
     <img class="screen-illustration home-illustration" src="./illustrations/tasks.webp?v=source" width="768" height="384" alt="" loading="lazy">
   </div>
+  <button type="button" class="task-add-fab primary-action" id="open-add-task" aria-haspopup="dialog"
+    aria-controls="task-composer" data-i18n-label="addTask"><span class="task-add-glyph" aria-hidden="true"></span></button>
   <div id="goals-view" class="app-view" hidden>
     <section class="goals" aria-labelledby="goals-heading">
       <div class="view-actions">
@@ -205,6 +191,53 @@
     </section>
     <img class="screen-illustration" src="./illustrations/statistics.webp?v=source" width="768" height="384" alt="" loading="lazy">
   </div>
+  <dialog id="task-composer" class="task-composer" data-i18n-label="addTask">
+    <div class="task-composer-tether" aria-hidden="true"></div>
+    <div class="task-composer-stage">
+      <div class="task-composer-position">
+        <form id="add-task" class="task-composer-panel">
+          <label class="visually-hidden" for="task-title" data-i18n="taskPrompt">要做什么？</label>
+          <input id="task-title" name="title" maxlength="160" data-i18n-placeholder="taskPrompt" placeholder="要做什么？" required>
+          <div class="task-importance-row">
+            <span aria-hidden="true" data-i18n="importanceHigh">高</span>
+            <div id="add-task-importance" class="task-importance-slider" role="slider" tabindex="0"
+              aria-valuemin="1" aria-valuemax="5" aria-valuenow="1" data-i18n-label="taskImportance">
+              <div class="task-importance-arrow" aria-hidden="true"></div>
+              <div class="task-importance-scale" aria-hidden="true">
+                <div class="task-importance-stops"><i></i><i></i><i></i><i></i><i></i></div>
+                <span class="task-importance-thumb"></span>
+              </div>
+              <span class="task-importance-caption" aria-hidden="true" data-i18n="taskImportance">重要度</span>
+            </div>
+            <span aria-hidden="true" data-i18n="importanceLow">低</span>
+          </div>
+          <button type="button" class="task-deadline-trigger secondary" id="open-task-deadline"
+            aria-haspopup="dialog" aria-controls="task-deadline-picker">
+            <span data-i18n="deadline">截止日期（选填）</span><time id="task-draft-deadline" hidden></time>
+          </button>
+          <div class="task-composer-actions">
+            <button type="button" class="quiet-action" id="cancel-add-task" data-i18n="cancel" autofocus>取消</button>
+            <button type="submit" class="primary-action" data-i18n="confirmTask">确定</button>
+          </div>
+        </form>
+      </div>
+    </div>
+    <button type="button" class="task-add-fab primary-action" id="close-task-composer" data-i18n-label="cancel">
+      <span class="task-add-glyph" aria-hidden="true"></span>
+    </button>
+  </dialog>
+  <dialog id="task-deadline-picker" class="task-deadline-picker" data-i18n-label="deadline">
+    <div class="task-date-window">
+      <div id="task-date-wheel" class="task-date-wheel" role="spinbutton" tabindex="0" aria-valuemin="0"
+        aria-valuenow="0" data-i18n-label="deadline" autofocus></div>
+      <div class="task-date-selection" aria-hidden="true"></div>
+    </div>
+    <div class="task-composer-actions">
+      <button type="button" class="quiet-action" id="cancel-task-deadline" data-i18n="cancel">取消</button>
+      <button type="button" class="quiet-action" id="clear-task-draft-deadline" data-i18n="clearDeadline" hidden>清除日期</button>
+      <button type="button" class="primary-action" id="confirm-task-deadline" data-i18n="confirmTask">确定</button>
+    </div>
+  </dialog>
   <dialog class="app-dialog" id="edit-task-dialog" aria-labelledby="edit-task-heading">
     <form method="dialog">
       <h2 id="edit-task-heading" data-i18n="editTaskHeading">修改待办</h2>
